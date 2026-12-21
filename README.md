@@ -122,7 +122,19 @@ npx @modelcontextprotocol/inspector
 
 **Confirmation Security**: `preview_order` computes a deterministic SHA-256 `cart_snapshot_hash` and persists a 5-minute single-use `confirmation_id` in PostgreSQL. Any cart or profile change invalidates outstanding confirmations, orders over ₹2,000 require `high_value_acknowledged=true`, and `place_order` consumes the confirmation atomically under `SELECT ... FOR UPDATE`.
 
-### 7. Genie AI Agent & Frontend Setup
+### 7. Genie AI Agent, Local Dev & Frontend Setup
+
+Start PostgreSQL, run migrations/seed, and launch both backend (`:8000`) and frontend (`:3000`) with one command:
+
+```bash
+make dev
+```
+
+Or run the complete verification suite (`validate-data`, `pytest`, `ruff`, `mypy`, `vitest`, `eslint`, `tsc`, `next build`):
+
+```bash
+make test
+```
 
 Configure an OpenAI-compatible LLM provider in `.env`:
 

@@ -8,6 +8,7 @@ import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { Sidebar } from "@/components/Sidebar";
 import {
   addCartItem,
+  cancelOrderApi,
   clearCart,
   confirmOrderApi,
   deleteConversation,
@@ -15,9 +16,11 @@ import {
   fetchProfile,
   getConversationDetail,
   listConversations,
+  logoutUser,
   previewOrderApi,
   removeCartItem,
   streamAgentChat,
+  trackOrderApi,
   updateCartItem,
   updateProfile,
 } from "@/lib/api";
@@ -101,6 +104,9 @@ export default function HomePage() {
   };
 
   const handleLogout = () => {
+    if (token) {
+      void logoutUser(token);
+    }
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
     setProfile(null);
@@ -366,6 +372,35 @@ export default function HomePage() {
     }
   };
 
+  const handleTrackOrder = async (orderId: string) => {
+    if (!token) return;
+    setError(null);
+    try {
+      const updated = await trackOrderApi(token, orderId);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.orderPlaced?.id === orderId ? { ...m, orderPlaced: updated } : m
+        )
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not refresh order status");
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!token) return;
+    setError(null);
+    try {
+      const updated = await cancelOrderApi(token, orderId);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.orderPlaced?.id === orderId ? { ...m, orderPlaced: updated } : m
+        )
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel order");
+    }
+  };
   const handleUpdateProfile = async (payload: {
     diet: DietType;
     allergens: string[];
@@ -460,6 +495,8 @@ export default function HomePage() {
           onStop={() => abortRef.current?.abort()}
           onAddDish={handleAddDish}
           onConfirmOrder={handleConfirmOrder}
+          onTrackOrder={handleTrackOrder}
+          onCancelOrder={handleCancelOrder}
         />
       </main>
 

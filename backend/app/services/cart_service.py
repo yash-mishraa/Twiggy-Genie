@@ -225,3 +225,24 @@ def clear_cart(db: Session, user: User) -> CartOut:
     invalidate_user_confirmations(db, user.id)
     db.commit()
     return _serialize_cart(db, user, cart)
+
+
+def set_cart_dish_quantity(db: Session, user: User, *, dish_id: str, quantity: int) -> CartOut:
+    """Set exact quantity for a dish in the cart, or remove it if quantity is 0."""
+    if quantity < 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Quantity cannot be negative",
+        )
+    cart = _get_or_create_cart(db, user)
+    item = next((i for i in cart.items if i.dish_id == dish_id), None)
+    if item is None:
+        if quantity == 0:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Dish {dish_id} is not in your cart",
+            )
+        return add_cart_item(db, user, dish_id=dish_id, quantity=quantity)
+    if quantity == 0:
+        return delete_cart_item(db, user, item.id)
+    return update_cart_item(db, user, item.id, quantity)

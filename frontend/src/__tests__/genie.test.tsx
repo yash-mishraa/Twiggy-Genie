@@ -141,4 +141,43 @@ describe("OrderPreviewCard & CartPanel", () => {
     fireEvent.click(screen.getByLabelText("Increase quantity"));
     expect(onUpdate).toHaveBeenCalledWith("item-1", 3);
   });
+
+  it("renders Refresh Status and Cancel Order on placed PLACED orders", () => {
+    const onTrack = vi.fn(async () => undefined);
+    const onCancel = vi.fn(async () => undefined);
+    render(
+      <ChatWorkspace
+        messages={[
+          {
+            id: "a2",
+            role: "assistant",
+            content: "Order placed!",
+            timestamp: "12:05",
+            orderPlaced: {
+              id: "ord-1",
+              restaurant_id: "R001",
+              restaurant_name: "Chaat Hub 1",
+              status: "PLACED",
+              total_amount: 343,
+              eta_minutes: 20,
+              created_at: "2026-12-21T12:05:00Z",
+              items: [{ dish_id: "D0001", dish_name: "Dosa", unit_price: 343, quantity: 1 }],
+            },
+          },
+        ]}
+        streaming={false}
+        error={null}
+        onSend={vi.fn()}
+        onStop={vi.fn()}
+        onAddDish={vi.fn()}
+        onConfirmOrder={vi.fn()}
+        onTrackOrder={onTrack}
+        onCancelOrder={onCancel}
+      />
+    );
+    fireEvent.click(screen.getByText("Refresh Status"));
+    expect(onTrack).toHaveBeenCalledWith("ord-1");
+    fireEvent.click(screen.getByText("Cancel Order"));
+    expect(onCancel).toHaveBeenCalledWith("ord-1");
+  });
 });

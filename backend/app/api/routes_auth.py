@@ -23,6 +23,7 @@ from app.services.auth_service import (
     create_eval_user_and_token,
     login_user,
     register_user,
+    revoke_bearer_token,
     rotate_user_token,
     update_profile,
 )
@@ -80,6 +81,16 @@ def rotate(
     """Revoke the current bearer token and issue a fresh replacement."""
     new_token = rotate_user_token(db, user, raw_token)
     return AuthTokenResponse(token=new_token, user_id=user.id)
+
+
+@router.post("/api/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    _user: User = Depends(get_current_user),
+    raw_token: str = Depends(get_current_bearer_token),
+    db: Session = Depends(get_db),
+) -> None:
+    """Revoke the current bearer token so it can no longer be used."""
+    revoke_bearer_token(db, raw_token)
 
 
 @router.get("/api/me/profile", response_model=ProfileResponse)

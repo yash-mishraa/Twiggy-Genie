@@ -11,7 +11,12 @@ from app.agent.guardrails import (
 from app.commerce.errors import CommerceError
 from app.commerce.guardrails import is_dish_diet_eligible
 from app.models.user import User
-from app.services.cart_service import add_cart_item, get_cart, get_default_address
+from app.services.cart_service import (
+    add_cart_item,
+    get_cart,
+    get_default_address,
+    set_cart_dish_quantity,
+)
 from app.services.catalog_service import get_restaurant, get_restaurant_menu, search_dishes
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
 from app.services.order_service import cancel_order as cancel_user_order
@@ -70,8 +75,15 @@ AGENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "type": "object",
                 "properties": {
                     "dish_id": {"type": "string"},
-                    "quantity": {"type": "integer", "minimum": 1, "maximum": 50},
+                    "quantity": {"type": "integer", "minimum": 0, "maximum": 50},
                     "replace_cart": {"type": "boolean"},
+                    "mode": {
+                        "type": "string",
+                        "enum": ["add", "set", "remove"],
+                        "description": (
+                            "add increments quantity; set sets exact quantity; remove deletes item"
+                        ),
+                    },
                 },
                 "required": ["dish_id"],
             },
@@ -278,13 +290,22 @@ def execute_agent_tool(
             }
 
         if name == "add_to_cart":
-            cart = add_cart_item(
-                db,
-                user,
-                dish_id=str(args["dish_id"]),
-                quantity=int(args.get("quantity", 1)),
-                replace_cart=bool(args.get("replace_cart", False)),
-            )
+            mode = str(args.get("mode", "add"))
+            did = str(args["dish_id"])
+            if mode == "remove":
+                cart = set_cart_dish_quantity(db, user, dish_id=did, quantity=0)
+            elif mode == "set":
+                cart = set_cart_dish_quantity(
+                    db, user, dish_id=did, quantity=int(args.get("quantity", 1))
+                )
+            else:
+                cart = add_cart_item(
+                    db,
+                    user,
+                    dish_id=did,
+                    quantity=int(args.get("quantity", 1)),
+                    replace_cart=bool(args.get("replace_cart", False)),
+                )
             return cart.model_dump(mode="json")
 
         if name == "view_cart":

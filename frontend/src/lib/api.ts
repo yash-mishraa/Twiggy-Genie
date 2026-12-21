@@ -19,6 +19,17 @@ function authHeaders(token: string): HeadersInit {
   };
 }
 
+async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await safeFetch(input, init);
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new Error(
+      `Unable to reach Twiggy Genie API at ${API_BASE_URL}. Please ensure the backend server is running.`
+    );
+  }
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -44,7 +55,7 @@ export async function createEvalToken(payload: {
   city: string;
   budget: number | null;
 }): Promise<string> {
-  const res = await fetch(`${API_BASE_URL}/api/eval/token`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/eval/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -61,7 +72,7 @@ export async function registerUser(payload: {
   city: string;
   default_budget: number | null;
 }): Promise<string> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -71,7 +82,7 @@ export async function registerUser(payload: {
 }
 
 export async function loginUser(email: string, password: string): Promise<string> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -80,8 +91,19 @@ export async function loginUser(email: string, password: string): Promise<string
   return data.token;
 }
 
+export async function logoutUser(token: string): Promise<void> {
+  try {
+    await safeFetch(`${API_BASE_URL}/api/auth/logout`, {
+      method: "POST",
+      headers: authHeaders(token),
+    });
+  } catch {
+    // Best-effort revocation if backend is unreachable
+  }
+}
+
 export async function fetchProfile(token: string): Promise<UserProfile> {
-  const res = await fetch(`${API_BASE_URL}/api/me/profile`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/profile`, {
     headers: authHeaders(token),
   });
   return handleJson<UserProfile>(res);
@@ -91,7 +113,7 @@ export async function updateProfile(
   token: string,
   payload: Partial<Pick<UserProfile, "diet" | "allergens" | "default_budget">>
 ): Promise<UserProfile> {
-  const res = await fetch(`${API_BASE_URL}/api/me/profile`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/profile`, {
     method: "PATCH",
     headers: authHeaders(token),
     body: JSON.stringify(payload),
@@ -100,7 +122,7 @@ export async function updateProfile(
 }
 
 export async function fetchCart(token: string): Promise<Cart> {
-  const res = await fetch(`${API_BASE_URL}/api/cart`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/cart`, {
     headers: authHeaders(token),
   });
   return handleJson<Cart>(res);
@@ -112,7 +134,7 @@ export async function addCartItem(
   quantity = 1,
   replaceCart = false
 ): Promise<Cart> {
-  const res = await fetch(`${API_BASE_URL}/api/cart/items`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/cart/items`, {
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({ dish_id: dishId, quantity, replace_cart: replaceCart }),
@@ -125,7 +147,7 @@ export async function updateCartItem(
   itemId: string,
   quantity: number
 ): Promise<Cart> {
-  const res = await fetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
     method: "PATCH",
     headers: authHeaders(token),
     body: JSON.stringify({ quantity }),
@@ -134,7 +156,7 @@ export async function updateCartItem(
 }
 
 export async function removeCartItem(token: string, itemId: string): Promise<Cart> {
-  const res = await fetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
     method: "DELETE",
     headers: authHeaders(token),
   });
@@ -142,7 +164,7 @@ export async function removeCartItem(token: string, itemId: string): Promise<Car
 }
 
 export async function clearCart(token: string): Promise<Cart> {
-  const res = await fetch(`${API_BASE_URL}/api/cart`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/cart`, {
     method: "DELETE",
     headers: authHeaders(token),
   });
@@ -150,7 +172,7 @@ export async function clearCart(token: string): Promise<Cart> {
 }
 
 export async function previewOrderApi(token: string): Promise<OrderPreview> {
-  const res = await fetch(`${API_BASE_URL}/api/orders/preview`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/orders/preview`, {
     method: "POST",
     headers: authHeaders(token),
   });
@@ -162,7 +184,7 @@ export async function confirmOrderApi(
   confirmationId: string,
   highValueAcknowledged: boolean
 ): Promise<Order> {
-  const res = await fetch(`${API_BASE_URL}/api/orders/confirm`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/orders/confirm`, {
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({
@@ -173,8 +195,23 @@ export async function confirmOrderApi(
   return handleJson<Order>(res);
 }
 
+export async function trackOrderApi(token: string, orderId: string): Promise<Order> {
+  const res = await safeFetch(`${API_BASE_URL}/api/orders/${orderId}`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<Order>(res);
+}
+
+export async function cancelOrderApi(token: string, orderId: string): Promise<Order> {
+  const res = await safeFetch(`${API_BASE_URL}/api/orders/${orderId}/cancel`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return handleJson<Order>(res);
+}
+
 export async function listConversations(token: string): Promise<ConversationSummary[]> {
-  const res = await fetch(`${API_BASE_URL}/api/agent/conversations`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/agent/conversations`, {
     headers: authHeaders(token),
   });
   return handleJson<ConversationSummary[]>(res);
@@ -195,14 +232,14 @@ export async function getConversationDetail(
     tool_results_json?: { id: string; name: string; result: Record<string, unknown> }[] | null;
   }[];
 }> {
-  const res = await fetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
     headers: authHeaders(token),
   });
   return handleJson(res);
 }
 
 export async function deleteConversation(token: string, conversationId: string): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
     method: "DELETE",
     headers: authHeaders(token),
   });
@@ -216,7 +253,7 @@ export async function streamAgentChat(
   onEvent: (frame: SSEFrame) => void,
   signal?: AbortSignal
 ): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/api/agent/chat`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/agent/chat`, {
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({ message, conversation_id: conversationId }),

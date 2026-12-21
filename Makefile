@@ -1,4 +1,14 @@
-.PHONY: db-up db-down db-migrate db-seed validate-data backend-sync backend-dev backend-test backend-lint frontend-dev frontend-build
+.PHONY: dev test db-up db-down db-migrate db-seed validate-data backend-sync backend-dev backend-test backend-lint frontend-dev frontend-build
+
+dev: db-up db-migrate db-seed
+	@echo "Starting Twiggy Genie backend (8000) and frontend (3000)..."
+	@trap 'kill 0' EXIT INT TERM; \
+	(cd backend && uv run uvicorn app.main:app --reload --port 8000) & \
+	(cd frontend && npm run dev -- --port 3000) & \
+	wait
+
+test: validate-data backend-test backend-lint
+	cd frontend && npm test && npm run lint && npx tsc --noEmit && npm run build
 
 db-up:
 	docker compose up -d postgres

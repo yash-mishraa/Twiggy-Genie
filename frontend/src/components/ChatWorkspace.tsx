@@ -31,6 +31,8 @@ interface ChatWorkspaceProps {
   onStop: () => void;
   onAddDish: (dishId: string) => Promise<void>;
   onConfirmOrder: (confirmationId: string, highValueAck: boolean) => Promise<void>;
+  onTrackOrder?: (orderId: string) => Promise<void>;
+  onCancelOrder?: (orderId: string) => Promise<void>;
 }
 
 export function ChatWorkspace({
@@ -41,6 +43,8 @@ export function ChatWorkspace({
   onStop,
   onAddDish,
   onConfirmOrder,
+  onTrackOrder,
+  onCancelOrder,
 }: ChatWorkspaceProps) {
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -227,17 +231,43 @@ export function ChatWorkspace({
                 )}
 
                 {msg.orderPlaced && (
-                  <div className="mt-2.5 w-full max-w-md rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 flex items-center gap-2.5">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-                    <div>
-                      <p className="font-bold">
-                        Order Placed ({msg.orderPlaced.status})
-                      </p>
-                      <p className="text-emerald-700">
-                        {msg.orderPlaced.restaurant_name} • ₹{msg.orderPlaced.total_amount} • ETA{" "}
-                        {msg.orderPlaced.eta_minutes} min
-                      </p>
+                  <div className="mt-2.5 w-full max-w-md rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-2">
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold">
+                          Order Placed ({msg.orderPlaced.status})
+                        </p>
+                        <p className="text-emerald-700">
+                          {msg.orderPlaced.restaurant_name} • ₹{msg.orderPlaced.total_amount} • ETA{" "}
+                          {msg.orderPlaced.eta_minutes} min
+                        </p>
+                      </div>
                     </div>
+                    {(onTrackOrder || onCancelOrder) && (
+                      <div className="flex items-center gap-2 pt-1">
+                        {onTrackOrder && (
+                          <button
+                            type="button"
+                            onClick={() => void onTrackOrder(msg.orderPlaced!.id)}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-medium"
+                          >
+                            Refresh Status
+                          </button>
+                        )}
+                        {onCancelOrder &&
+                          (msg.orderPlaced.status === "PLACED" ||
+                            msg.orderPlaced.status === "ACCEPTED") && (
+                            <button
+                              type="button"
+                              onClick={() => void onCancelOrder(msg.orderPlaced!.id)}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium"
+                            >
+                              Cancel Order
+                            </button>
+                          )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -133,6 +133,20 @@ def rotate_user_token(db: Session, user: User, current_raw_token: str) -> str:
     return new_token
 
 
+def revoke_bearer_token(db: Session, current_raw_token: str) -> None:
+    """Revoke the caller's current bearer token on sign out."""
+    now = datetime.now(UTC)
+    db.execute(
+        update(AuthToken)
+        .where(
+            AuthToken.token_hash == hash_bearer_token(current_raw_token),
+            AuthToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    db.commit()
+
+
 def authenticate_bearer_token(db: Session, raw_token: str) -> User:
     """Resolve and validate a bearer token, returning the active user with profile loaded."""
     token_hash = hash_bearer_token(raw_token)
