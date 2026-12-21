@@ -379,10 +379,17 @@ export default function HomePage() {
             const toolName = String(frame.data.name ?? "");
             const result = (frame.data.result as Record<string, unknown>) ?? {};
             const hasError = "error" in result;
+            const isCityFollowUp =
+              /^(bengaluru|bangalore|mumbai|delhi|hyderabad|chennai|pune)$/i.test(text.trim());
+            const prevUserText = isCityFollowUp
+              ? (messages.filter((m) => m.role === "user").at(-1)?.content ?? text)
+              : text;
             const wantsRestaurantsOnly =
-              /\b(restaurant|restaurants|places|open now|what'?s open|whats open)\b/i.test(text) &&
+              /\b(restaurant|restaurants|places|open now|what'?s open|whats open)\b/i.test(
+                prevUserText
+              ) &&
               !/\b(dish|dishes|menu|food|eat|spicy|sweet|under\s*₹?\d+|biryani|paneer|dosa|curry|chaat|tikka|meal|snacks)\b/i.test(
-                text
+                prevUserText
               );
 
             let restaurants: ChatRestaurantCard[] | undefined;
@@ -730,8 +737,11 @@ export default function HomePage() {
     is_default: boolean;
   }) => {
     if (!token) return;
-    await createAddressApi(token, payload);
+    const created = await createAddressApi(token, payload);
     await refreshAddresses(token);
+    if (payload.is_default || created.is_default) {
+      setSelectedAddressId(created.id);
+    }
     setPendingPreview(null);
   };
 

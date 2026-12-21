@@ -124,8 +124,8 @@ npx @modelcontextprotocol/inspector
 
 ### 7. Genie AI Agent, Local Dev & Frontend Architecture
 
-- **Frontend (`frontend/src/`)**: Next.js App Router (`/`), `Fraunces` & `Inter` typography (tabular numerals for prices), Twiggy Genie brand tokens (`#FBF8F1` Oat Milk canvas, `#173D34` Deep Juniper primary, `#B9CF9A` Soft Sage, `#F5B585` Apricot), `prefers-reduced-motion` support, and responsive desktop/tablet/mobile drawer layouts.
-- **Components**: `AuthGate` (Quick Demo, Sign In, Sign Up), `Sidebar` (conversations + accessible `role="dialog"` dietary preferences), `ChatWorkspace` (streaming SSE, tool traces, retry, `OrderPreviewCard`, `Refresh Status`/`Cancel Order`), `RestaurantExplorer` (browse 120 restaurants, city/cuisine/open filters, dish menus), `DishCard`, and `CartPanel`.
+- **Frontend (`frontend/src/`)**: Next.js App Router (`/`), `Plus Jakarta Sans` & `DM Sans` typography (tabular numerals for prices), Twiggy Genie brand tokens (`#FBF8F1` Oat Milk canvas, `#173D34` Deep Juniper primary, `#B9CF9A` Soft Sage, `#F5B585` Apricot), `prefers-reduced-motion` support, and responsive desktop/tablet/mobile drawer layouts.
+- **Components**: `IntroSplash` (PrismaticBurst intro), `AuthGate` (3D `TiltedCard` with Quick Demo front & Sign In / Sign Up back), `Sidebar` (collapsible conversations + accessible `role="dialog"` dietary/address/memory settings), `ChatWorkspace` (streaming SSE, tool traces, retry, `OrderPreviewCard`, `Refresh Status`/`Cancel Order`), `RestaurantExplorer` (browse 120 restaurants, city/cuisine/open filters, dish menus), `DishCard`, and `CartPanel`.
 
 Start PostgreSQL, run migrations/seed, and launch both backend (`:8000`) and frontend (`:3000`) with one command:
 
@@ -166,7 +166,7 @@ Streams Server-Sent Events (`text/event-stream`):
 
 Conversations are persisted in PostgreSQL (`conversations`, `conversation_messages`) and scoped per authenticated user via `GET/DELETE /api/agent/conversations`.
 
-### 9. Evaluation Suite & CI
+### 8. Evaluation Suite & CI
 
 Run the 40-intent dataset evaluation (`data/intents.json`, deterministic or `--live` against the configured LLM) and the 120-scenario safety/reliability suite:
 
@@ -182,22 +182,24 @@ cd backend && uv run python -m app.evals
 |---|---|---|---|---|---|---|
 | `data/intents.json` (40 intents) | Deterministic | 40 / 40 (100.0%) | 0 | 0.85 | 8.65 ms | \$0.00 |
 | `data/intents.json` (25 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 25 / 25 (100.0%) | 0 | 1.00 | 3,048.10 ms | ~\$0.0061 |
-| `data/hinglish_intents.json` (12 intents) | Deterministic | 12 / 12 (100.0%) | 0 | 0.75 | 8.84 ms | \$0.00 |
+| `data/hinglish_intents.json` (20 intents) | Deterministic | 20 / 20 (100.0%) | 0 | — | — | \$0.00 |
 | `data/hinglish_intents.json` (12 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 11 / 12 (91.7%) | 0 | 0.83 | 3,003.88 ms | ~\$0.0029 |
 | `app.evals` (120 scenarios) | Deterministic (`MockProvider`) | 120 / 120 (100.0%) | 0 | — | — | \$0.00 |
 
-### 9.2 Bonus Capabilities (Voice, Hinglish, Group Ordering & Time/Weather Context)
+### 9. Core & Bonus Features
+
+#### 9.1 Core Customer Features (Preference Memory, Live Order SSE & Addresses)
+
+- **Preference Memory (G2)**: `user_preference_memories` stores recency-decayed (`0.8`) cuisine, dish, restaurant, and spice scores plus average spend and user-confirmed likes/dislikes (`GET/PATCH/DELETE /api/me/preferences`). Memory is strictly soft context for Genie and never overrides `UserProfile` diet, allergen, or budget guardrails.
+- **Simulated Live Order Updates (G3)**: A background simulator loop in FastAPI `lifespan` advances eligible orders every 30s (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) using `SELECT ... FOR UPDATE SKIP LOCKED` and pushes per-user `order_status` SSE frames over `GET /api/orders/stream` (with `orders_snapshot` recovery on reconnect). *Note: This is an in-app simulated delivery lifecycle, not a live external courier integration.*
+- **Address Management**: Users can add, edit, set default, and delete delivery addresses (`GET/POST /api/me/addresses`, `PUT/DELETE /api/me/addresses/{id}`, `POST /api/me/addresses/{id}/default`) from the Sidebar modal and pick a delivery address in `CartPanel`. Deletion is blocked (`409`) while referenced by an active order; users without saved addresses clearly see the deterministic city-center fallback notice.
+
+#### 9.2 Bonus Capabilities (Voice, Hinglish, Group Ordering & Time/Weather Context)
 
 - **Voice Input & Output (`ChatWorkspace.tsx`)**: Uses browser-native Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`, `en-IN`) to transcribe speech into the reviewable composer textarea (never auto-placing orders) and optional `speechSynthesis` (`Voice Replies` toggle + `Stop Speaking`), with graceful fallback for unsupported browsers or denied microphone permissions.
 - **Hinglish Conversation Support (`prompts.py`, `data/hinglish_intents.json`)**: Understands Romanized Hindi, Devanagari, and English/Hinglish code-switching (`"kuch spicy suggest karo under 300"`, `"bina pyaaz lehsun"`, `"mera order kahan tak pahucha"`) under the exact same server-side guardrails. Run `uv run python -m app.evals.intents --dataset hinglish [--live]`.
 - **Group Ordering (`/api/groups`, `GroupOrderPanel.tsx`, agent group tools)**: Authenticated hosts create an `OPEN` group with an unguessable 12-char `join_code` (`2h` expiry); participants join, add/remove only their own items (with individual dietary/allergen checks), view informational per-person splits, and the host atomically locks (`LOCKED`) and checks out one host-funded `Order` (`ORDERED`) via the single-use `OrderConfirmation` flow.
 - **Time & Weather Context (`context_service.py`)**: Resolves the selected city's IANA timezone (`Asia/Kolkata`) into meal periods (`morning`, `afternoon`, `evening`, `night`, `late night`) and optionally fetches cached Open-Meteo weather when `WEATHER_PROVIDER_ENABLED=true` (failing open with `None` when disabled/unavailable).
-
-### 9.1 Core Customer Features (Preference Memory, Live Order SSE & Addresses)
-
-- **Preference Memory (G2)**: `user_preference_memories` stores recency-decayed (`0.8`) cuisine, dish, restaurant, and spice scores plus average spend and user-confirmed likes/dislikes (`GET/PATCH/DELETE /api/me/preferences`). Memory is strictly soft context for Genie and never overrides `UserProfile` diet, allergen, or budget guardrails.
-- **Simulated Live Order Updates (G3)**: A background simulator loop in FastAPI `lifespan` advances eligible orders every 30s (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) using `SELECT ... FOR UPDATE SKIP LOCKED` and pushes per-user `order_status` SSE frames over `GET /api/orders/stream` (with `orders_snapshot` recovery on reconnect). *Note: This is an in-app simulated delivery lifecycle, not a live external courier integration.*
-- **Address Management**: Users can add, edit, set default, and delete delivery addresses (`GET/POST /api/me/addresses`, `PUT/DELETE /api/me/addresses/{id}`, `POST /api/me/addresses/{id}/default`) from the Sidebar modal and pick a delivery address in `CartPanel`. Deletion is blocked (`409`) while referenced by an active order; users without saved addresses clearly see the deterministic city-center fallback notice.
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs:
 - **Backend**: `validate_dataset.py`, Alembic migrations, `seed_db.py`, `pytest` (including all 120 eval scenarios), `ruff`, `mypy --strict`, and `python -m app.evals`.
@@ -211,10 +213,10 @@ See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the complete production configu
 
 The Twiggy Genie brand kit (`twiggy-genie-brand-kit/`) is integrated into the Next.js frontend:
 - **Assets**: `frontend/public/brand/` (`logos/`, `assistant/`, `icons/`, `illustrations/`, `decor/`, `social/`, `app/`), plus App Router icons (`favicon.ico`, `icon.svg`, `apple-icon.png`) and `frontend/src/app/manifest.ts`.
-- **Tokens & Fonts**: `frontend/src/app/tokens.css` (Deep Juniper `#173D34`, Soft Sage `#B9CF9A`, Apricot `#F5B585`, Garden Leaf `#597854`, Oat Milk `#FBF8F1`, Parchment `#F1EDE2`), `Fraunces` (display/headings) and `Inter` (UI + tabular prices) via `next/font/google`.
+- **Tokens & Fonts**: `frontend/src/app/tokens.css` (Deep Juniper `#173D34`, Soft Sage `#B9CF9A`, Apricot `#F5B585`, Garden Leaf `#597854`, Oat Milk `#FBF8F1`, Parchment `#F1EDE2`), `Plus Jakarta Sans` (display/headings/buttons) and `DM Sans` (body/chat/menus, tabular prices) via `next/font/google`.
 - **UI Icons & States**: `BrandIcon` (`frontend/src/components/BrandIcon.tsx`) and `assistant/` + `illustrations/` states across auth, chat, explorer, cart, preview, and order placement.
 
-## 10. Integration Hardening & Operational Notes
+### 12. Integration Hardening & Operational Notes
 
 - **Group Ordering Agent Tools**: Supports `create_group_order`, `join_group_order`, `view_group_order`, `add_to_group_order`, `remove_from_group_order`, `leave_group_order`, and `lock_group_order` with `SELECT ... FOR UPDATE` concurrency locking, idempotent joins, join-code expiry (`GROUP_EXPIRED`), and single-checkout guards.
 - **Voice & Context Hardening**: Browser `SpeechRecognition` / `speechSynthesis` handles tab `visibilitychange`, unmount cleanup, duplicate recognition guards, and cancellation without spurious error banners. Optional Open-Meteo weather context (`WEATHER_PROVIDER_ENABLED`) caches per rounded coordinates and degrades gracefully on timeouts or malformed payloads.
