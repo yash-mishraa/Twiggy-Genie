@@ -820,7 +820,7 @@ export default function HomePage() {
               aria-hidden="true"
               width={28}
               height={28}
-              className="h-7 w-7 lg:hidden"
+              className="hidden sm:block lg:hidden h-7 w-7"
             />
             <h1 className="hidden sm:block font-display text-[var(--text-primary)] text-base sm:text-lg whitespace-nowrap">
               Twiggy Genie
@@ -872,7 +872,7 @@ export default function HomePage() {
               aria-label={cartCollapsed ? "Expand cart" : "Collapse cart"}
               title={cartCollapsed ? "Expand cart" : "Collapse cart"}
               onClick={() => setCartCollapsed((v) => !v)}
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <BrandIcon name="cart" size={16} />
               <span>{cartCollapsed ? "Show Cart" : "Hide Cart"}</span>
