@@ -62,12 +62,25 @@ export function ChatWorkspace({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    if (typeof el.scrollTo === "function") {
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    } else {
+    if (!el || typeof requestAnimationFrame === "undefined") return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (reduce) {
       el.scrollTop = el.scrollHeight;
+      return;
     }
+    let raf = 0;
+    const step = () => {
+      const target = el.scrollHeight - el.clientHeight;
+      const diff = target - el.scrollTop;
+      if (diff <= 1) {
+        el.scrollTop = target;
+        return;
+      }
+      el.scrollTop += Math.max(1, diff * 0.08);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, [messages, streaming]);
 
   useEffect(() => {
