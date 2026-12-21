@@ -111,7 +111,17 @@ export function ChatWorkspace({
           </div>
         ) : (
           <div className="max-w-3xl mx-auto space-y-5">
-            {messages.map((msg) => (
+            {messages
+              .filter(
+                (msg) =>
+                  msg.role === "user" ||
+                  Boolean(msg.content) ||
+                  streaming ||
+                  Boolean(msg.toolTraces?.length) ||
+                  Boolean(msg.preview) ||
+                  Boolean(msg.orderPlaced)
+              )
+              .map((msg) => (
               <div
                 key={msg.id}
                 className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
@@ -246,12 +256,12 @@ export function ChatWorkspace({
       <div className="p-3 sm:p-4 bg-white border-t border-slate-200">
         <div className="max-w-3xl mx-auto flex items-end gap-2">
           <textarea
-            rows={1}
+            rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Genie to find dishes, update your cart, or preview your order..."
-            className="flex-1 resize-none rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 max-h-32"
+            placeholder="Ask Genie to find dishes, update cart, or preview order..."
+            className="flex-1 resize-none rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 max-h-32"
           />
           {streaming ? (
             <button

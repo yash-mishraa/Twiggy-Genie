@@ -8,10 +8,11 @@ import { OrderPreviewCard } from "@/components/OrderPreviewCard";
 import { parseSSEBuffer } from "@/lib/sse";
 
 describe("parseSSEBuffer", () => {
-  it("parses complete SSE events and preserves incomplete remainder", () => {
+  it("parses complete SSE events, CRLF boundaries, and preserves remainder", () => {
     const raw =
-      'event: token\ndata: {"text":"Hello "}\n\n' +
+      'event: token\r\ndata: {"text":"Hello "}\r\n\r\n' +
       'event: tool_call_start\ndata: {"id":"1","name":"search_restaurants"}\n\n' +
+      'event: error\ndata: {malformed-json}\n\n' +
       'event: token\ndata: {"text":"par';
     const { events, remainder } = parseSSEBuffer(raw);
     expect(events).toHaveLength(2);

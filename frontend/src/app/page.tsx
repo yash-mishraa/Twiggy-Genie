@@ -62,6 +62,7 @@ export default function HomePage() {
         fetchCart(authToken),
         listConversations(authToken),
       ]);
+      setToken(authToken);
       setProfile(prof);
       setCart(userCart);
       setConversations(convs);
@@ -73,11 +74,25 @@ export default function HomePage() {
 
   useEffect(() => {
     const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (saved) {
-      setToken(saved);
-      void loadWorkspace(saved);
-    }
-  }, [loadWorkspace]);
+    if (!saved) return;
+    let active = true;
+    Promise.all([fetchProfile(saved), fetchCart(saved), listConversations(saved)])
+      .then(([prof, userCart, convs]) => {
+        if (!active) return;
+        setToken(saved);
+        setProfile(prof);
+        setCart(userCart);
+        setConversations(convs);
+      })
+      .catch(() => {
+        if (!active) return;
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        setToken(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleAuthenticated = (newToken: string) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken);

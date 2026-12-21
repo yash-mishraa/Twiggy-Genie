@@ -292,7 +292,10 @@ def test_agent_prompt_injection_and_clarification_and_missing_key(
         events = _parse_sse(r_inj.text)
         assert not any(ev == "order_placed" for ev, _ in events)
         tool_res = [d for ev, d in events if ev == "tool_call_result"]
-        assert tool_res[1]["result"]["error"]["code"] == "ORDER_CONFIRMATION_REQUIRED"
+        assert tool_res[1]["result"]["error"]["code"] in (
+            "PREVIEW_REQUIRED",
+            "ORDER_CONFIRMATION_REQUIRED",
+        )
     finally:
         app.dependency_overrides.pop(get_llm_provider, None)
 

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: twiggy
+          POSTGRES_PASSWORD: twiggy
+          POSTGRES_DB: twiggy_genie
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U twiggy -d twiggy_genie"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql+psycopg://twiggy:twiggy@localhost:5432/twiggy_genie
+      AUTH_SECRET_KEY: ci-test-secret-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Validate dataset
+        run: python3 scripts/validate_dataset.py
+      - name: Run migrations and seed
+        working-directory: backend
+        run: |
+          uv run alembic upgrade head
+          uv run python ../scripts/seed_db.py
+      - name: Run pytest (includes 120-scenario deterministic eval suite)
+        working-directory: backend
+        run: uv run pytest -v
+      - name: Run Ruff and strict mypy
+        working-directory: backend
+        run: |
+          uv run ruff check .
+          uv run mypy app tests
+      - name: Run standalone evaluation report
+        working-directory: backend
+        run: uv run python -m app.evals
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Run Vitest, ESLint, TypeScript, and Next.js build
+        working-directory: frontend
+        run: |
+          npm test
+          npm run lint
+          npx tsc --noEmit
+          npm run build

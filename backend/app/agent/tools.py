@@ -3,7 +3,11 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.agent.guardrails import is_explicit_order_confirmation, sanitize_catalog_text
+from app.agent.guardrails import (
+    ConfirmationState,
+    is_explicit_order_confirmation,
+    sanitize_catalog_text,
+)
 from app.commerce.errors import CommerceError
 from app.commerce.guardrails import is_dish_diet_eligible
 from app.models.user import User
@@ -178,6 +182,7 @@ def execute_agent_tool(
     db: Session,
     user: User,
     latest_user_message: str,
+    conv_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute one of the 8 commerce tools using existing backend services."""
     assert user.profile is not None
@@ -318,6 +323,31 @@ def execute_agent_tool(
             }
 
         if name == "place_order":
+            state = conv_state or {}
+            conf_state = state.get("confirmation_state", ConfirmationState.NONE)
+            pending_cid = state.get("pending_confirmation_id")
+            requested_cid = str(args.get("confirmation_id", ""))
+
+            if conf_state not in (
+                ConfirmationState.PREVIEW_PENDING,
+                ConfirmationState.HIGH_VALUE_ACKNOWLEDGED,
+                ConfirmationState.USER_CONFIRMED,
+            ) or not pending_cid:
+                return {
+                    "error": {
+                        "code": "PREVIEW_REQUIRED",
+                        "message": "No active order preview is pending. Call preview_order first.",
+                    }
+                }
+
+            if requested_cid != str(pending_cid):
+                return {
+                    "error": {
+                        "code": "CONFIRMATION_MISMATCH",
+                        "message": "Confirmation ID does not match the active preview.",
+                    }
+                }
+
             if not is_explicit_order_confirmation(latest_user_message):
                 return {
                     "error": {
@@ -328,11 +358,24 @@ def execute_agent_tool(
                         ),
                     }
                 }
+
+            is_high_value = bool(state.get("pending_high_value"))
+            if is_high_value and conf_state != ConfirmationState.HIGH_VALUE_ACKNOWLEDGED:
+                return {
+                    "error": {
+                        "code": "HIGH_VALUE_ACKNOWLEDGEMENT_REQUIRED",
+                        "message": (
+                            "Orders over ₹2,000 require a separate explicit user acknowledgement "
+                            "stored before final order confirmation."
+                        ),
+                    }
+                }
+
             order = confirm_and_place_order(
                 db,
                 user,
-                confirmation_id=uuid.UUID(str(args["confirmation_id"])),
-                high_value_acknowledged=bool(args.get("high_value_acknowledged", False)),
+                confirmation_id=uuid.UUID(str(pending_cid)),
+                high_value_acknowledged=is_high_value,
             )
             return {
                 "order_id": str(order.id),

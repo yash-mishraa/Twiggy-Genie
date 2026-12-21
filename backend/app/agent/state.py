@@ -1,3 +1,4 @@
+import json
 import uuid
 from typing import Any
 
@@ -6,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.agent.config import MAX_HISTORY_MESSAGES
+from app.agent.guardrails import ConfirmationState
 from app.commerce.errors import CommerceError
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.user import User
@@ -17,14 +19,19 @@ def get_or_create_conversation(
     user: User,
     conversation_id: uuid.UUID | None,
     first_message: str,
+    *,
+    for_update: bool = False,
 ) -> Conversation:
-    """Load an owned conversation or create a new one."""
+    """Load an owned conversation (optionally row-locked) or create a new one."""
     if conversation_id is not None:
-        conv = db.scalar(
+        stmt = (
             select(Conversation)
             .options(selectinload(Conversation.messages))
             .where(Conversation.id == conversation_id, Conversation.user_id == user.id)
         )
+        if for_update:
+            stmt = stmt.with_for_update()
+        conv = db.scalar(stmt)
         if conv is None:
             raise CommerceError(
                 "CONVERSATION_NOT_FOUND",
@@ -34,7 +41,11 @@ def get_or_create_conversation(
         return conv
 
     title = first_message.strip()[:80] or "New Order"
-    conv = Conversation(user_id=user.id, title=title, state_json={})
+    conv = Conversation(
+        user_id=user.id,
+        title=title,
+        state_json={"confirmation_state": ConfirmationState.NONE},
+    )
     db.add(conv)
     db.flush()
     return conv
@@ -52,23 +63,70 @@ def build_state_summary(db: Session, user: User, conv: Conversation) -> str:
             + f" | Total ₹{cart.total_amount}"
         )
     )
+    conf_state = conv.state_json.get("confirmation_state", ConfirmationState.NONE)
     pending_cid = conv.state_json.get("pending_confirmation_id")
     pending_hv = conv.state_json.get("pending_high_value")
     return (
         f"- Active cart: {cart_summary}\n"
+        f"- Confirmation state: {conf_state}\n"
         f"- Pending confirmation_id: {pending_cid or 'none'}\n"
-        f"- Pending high-value (>₹2000) ack: {bool(pending_hv)}"
+        f"- Pending high-value (>₹2000): {bool(pending_hv)}"
     )
 
 
-def load_llm_history(conv: Conversation) -> list[dict[str, Any]]:
-    """Convert recent persisted messages into bounded OpenAI chat history."""
-    recent = conv.messages[-MAX_HISTORY_MESSAGES:]
-    history: list[dict[str, Any]] = []
-    for msg in recent:
-        if msg.role in ("user", "assistant"):
-            history.append({"role": msg.role, "content": msg.content})
-    return history
+def load_llm_history(
+    conv: Conversation,
+    *,
+    max_messages: int = MAX_HISTORY_MESSAGES,
+) -> list[dict[str, Any]]:
+    """Reconstruct bounded OpenAI-compatible message history including tool calls and results.
+
+    Ensures truncated windows never emit orphaned tool results or incomplete tool-call sequences.
+    """
+    expanded: list[dict[str, Any]] = []
+    for msg in conv.messages:
+        if msg.role == "user":
+            expanded.append({"role": "user", "content": msg.content})
+        elif msg.role == "assistant":
+            tool_calls = msg.tool_calls_json or []
+            tool_results = msg.tool_results_json or []
+            if tool_calls and len(tool_calls) == len(tool_results):
+                expanded.append(
+                    {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": str(tc["id"]),
+                                "type": "function",
+                                "function": {
+                                    "name": str(tc["name"]),
+                                    "arguments": json.dumps(tc.get("arguments", {})),
+                                },
+                            }
+                            for tc in tool_calls
+                        ],
+                    }
+                )
+                for tr in tool_results:
+                    expanded.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": str(tr["id"]),
+                            "content": json.dumps(tr.get("result", {})),
+                        }
+                    )
+            if msg.content:
+                expanded.append({"role": "assistant", "content": msg.content})
+
+    if len(expanded) <= max_messages:
+        return expanded
+
+    sliced = expanded[-max_messages:]
+    # Drop any leading non-user messages so we never start with orphaned tool results or calls.
+    while sliced and sliced[0]["role"] != "user":
+        sliced.pop(0)
+    return sliced
 
 
 def append_message(

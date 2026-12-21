@@ -151,7 +151,19 @@ Streams Server-Sent Events (`text/event-stream`):
 
 Conversations are persisted in PostgreSQL (`conversations`, `conversation_messages`) and scoped per authenticated user via `GET/DELETE /api/agent/conversations`.
 
-### 8. Deployment Readiness
+### 9. Evaluation Suite & CI
+
+Run the 120-scenario deterministic evaluation suite (20 scenarios each across intent understanding, multi-turn context, dietary safety, ordering safety, prompt injection, and tool reliability):
+
+```bash
+cd backend && uv run python -m app.evals
+```
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs:
+- **Backend**: `validate_dataset.py`, Alembic migrations, `seed_db.py`, `pytest` (including all 120 eval scenarios), `ruff`, `mypy --strict`, and `python -m app.evals`.
+- **Frontend**: `npm test` (Vitest), `npm run lint` (ESLint), `npx tsc --noEmit`, and `npm run build`.
+
+### 10. Deployment Readiness
 
 - **Backend**: Set `ENVIRONMENT=production`, `AUTH_SECRET_KEY`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `MCP_ISSUER_URL`, `MCP_ALLOWED_HOSTS`, `CORS_ORIGINS`, and `LLM_*`. In production, MCP DNS rebinding protection is enabled automatically.
 - **Frontend (Vercel)**: Deploy `frontend/` with `NEXT_PUBLIC_API_URL` pointing to the persistent backend URL.
