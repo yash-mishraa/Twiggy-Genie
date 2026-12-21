@@ -132,27 +132,30 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
 
           <AnimatedContent
             trigger="mount"
-            distance={18}
-            duration={0.5}
-            stagger={0.08}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2"
+            distance={14}
+            duration={0.45}
+            stagger={0.07}
+            className="pt-4 border-t border-[var(--border-default)] space-y-3"
           >
-            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
-              <p className="text-xs font-semibold text-[var(--brand-primary)]">Allergen-Safe</p>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Strict Veg, Jain, Egg & allergen exclusions enforced server-side.
+            <div className="flex items-baseline gap-4">
+              <span className="font-mono text-xs text-[var(--brand-organic)] shrink-0">01</span>
+              <p className="text-sm text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--brand-primary)]">Allergen-safe</span>
+                {" — "}Strict Veg, Jain, Eggetarian &amp; allergen exclusions enforced server-side.
               </p>
             </div>
-            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
-              <p className="text-xs font-semibold text-[var(--brand-primary)]">Preview First</p>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Every order requires an explicit confirmation & ₹2,000+ check.
+            <div className="flex items-baseline gap-4">
+              <span className="font-mono text-xs text-[var(--brand-organic)] shrink-0">02</span>
+              <p className="text-sm text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--brand-primary)]">Preview first</span>
+                {" — "}Every order requires an explicit confirmation &amp; ₹2,000+ check.
               </p>
             </div>
-            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
-              <p className="text-xs font-semibold text-[var(--brand-primary)]">Shared Tables</p>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Collaborate live on group orders with automatic split totals.
+            <div className="flex items-baseline gap-4">
+              <span className="font-mono text-xs text-[var(--brand-organic)] shrink-0">03</span>
+              <p className="text-sm text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--brand-primary)]">Shared tables</span>
+                {" — "}Collaborate live on group orders with automatic split totals.
               </p>
             </div>
           </AnimatedContent>
