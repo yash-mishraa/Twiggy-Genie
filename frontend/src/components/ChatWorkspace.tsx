@@ -50,12 +50,43 @@ export function ChatWorkspace({
   const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const voiceAbortedRef = useRef(false);
   const spokenIdsRef = useRef<Set<string>>(new Set());
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, streaming]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (recognitionRef.current) {
+          voiceAbortedRef.current = true;
+          recognitionRef.current.abort();
+          recognitionRef.current = null;
+          setRecording(false);
+        }
+        if (typeof window !== "undefined" && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          setSpeaking(false);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (recognitionRef.current) {
+        voiceAbortedRef.current = true;
+        recognitionRef.current.abort();
+        recognitionRef.current = null;
+      }
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!voiceReplyEnabled || streaming || typeof window === "undefined") return;
@@ -84,8 +115,9 @@ export function ChatWorkspace({
   };
 
   const startVoiceInput = () => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || recognitionRef.current) return;
     setVoiceError(null);
+    voiceAbortedRef.current = false;
     const win = window as unknown as {
       SpeechRecognition?: new () => {
         lang: string;
@@ -120,13 +152,14 @@ export function ChatWorkspace({
       let captured = "";
       rec.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-        if (transcript) {
+        if (transcript && transcript !== captured) {
           captured = transcript;
           setInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
         }
       };
       rec.onerror = (event) => {
         setRecording(false);
+        recognitionRef.current = null;
         if (event.error === "not-allowed") {
           setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
         } else if (event.error !== "aborted") {
@@ -136,7 +169,7 @@ export function ChatWorkspace({
       rec.onend = () => {
         setRecording(false);
         recognitionRef.current = null;
-        if (!captured) {
+        if (!captured && !voiceAbortedRef.current) {
           setVoiceError((prev) => prev ?? "No speech captured. Please try again.");
         }
       };
@@ -155,6 +188,7 @@ export function ChatWorkspace({
   };
 
   const cancelVoiceInput = () => {
+    voiceAbortedRef.current = true;
     recognitionRef.current?.abort();
     recognitionRef.current = null;
     setRecording(false);

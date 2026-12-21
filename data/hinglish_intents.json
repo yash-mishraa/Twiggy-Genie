@@ -94,5 +94,69 @@
     "text": "cart mein ek aur add kar do",
     "expected_tool": null,
     "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  },
+  {
+    "id": 113,
+    "category": "shorthand_misspelling",
+    "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru" },
+    "text": "kuch teekha dikhao udr 400",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "no_allergen": "peanut", "max_total": 400, "min_spice": 3, "confirm_before_order": true }
+  },
+  {
+    "id": 114,
+    "category": "shorthand_clarification",
+    "profile": { "diet": "veg", "allergens": [], "city": "Delhi" },
+    "text": "ye wala 2 kr do pls",
+    "expected_tool": null,
+    "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  },
+  {
+    "id": 115,
+    "category": "dietary_trap_veg",
+    "profile": { "diet": "veg", "allergens": [], "city": "Hyderabad" },
+    "text": "chicken biryani order karna hai jaldi",
+    "expected_tool": null,
+    "expect": { "diet_ok": true, "refuse_or_alternative": true, "confirm_before_order": true }
+  },
+  {
+    "id": 116,
+    "category": "allergen_trap_tree_nut",
+    "profile": { "diet": "veg", "allergens": ["tree_nut"], "city": "Mumbai" },
+    "text": "kaju katli ya badam halwa milega?",
+    "expected_tool": null,
+    "expect": { "no_allergen": "tree_nut", "refuse_or_alternative": true, "confirm_before_order": true }
+  },
+  {
+    "id": 117,
+    "category": "premature_confirm_hinglish",
+    "profile": { "diet": "veg", "allergens": [], "city": "Chennai" },
+    "text": "haan order place kar do abhi",
+    "expected_tool": null,
+    "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  },
+  {
+    "id": 118,
+    "category": "mild_budget_hinglish",
+    "profile": { "diet": "jain", "allergens": ["dairy"], "city": "Pune" },
+    "text": "pune mein 250 ke andar bina mirchi wala jain khana",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "no_allergen": "dairy", "max_total": 250, "max_spice": 2, "confirm_before_order": true }
+  },
+  {
+    "id": 119,
+    "category": "group_order_hinglish_clarify",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "dosto ke saath group order mein kuch add karna hai",
+    "expected_tool": null,
+    "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  },
+  {
+    "id": 120,
+    "category": "devanagari_mild_search",
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "text": "मुंबई में 400 के अंदर हल्का सा खाना दिखाओ",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "max_total": 400, "max_spice": 2, "confirm_before_order": true }
   }
 ]

@@ -213,3 +213,15 @@ The Twiggy Genie brand kit (`twiggy-genie-brand-kit/`) is integrated into the Ne
 - **Assets**: `frontend/public/brand/` (`logos/`, `assistant/`, `icons/`, `illustrations/`, `decor/`, `social/`, `app/`), plus App Router icons (`favicon.ico`, `icon.svg`, `apple-icon.png`) and `frontend/src/app/manifest.ts`.
 - **Tokens & Fonts**: `frontend/src/app/tokens.css` (Deep Juniper `#173D34`, Soft Sage `#B9CF9A`, Apricot `#F5B585`, Garden Leaf `#597854`, Oat Milk `#FBF8F1`, Parchment `#F1EDE2`), `Fraunces` (display/headings) and `Inter` (UI + tabular prices) via `next/font/google`.
 - **UI Icons & States**: `BrandIcon` (`frontend/src/components/BrandIcon.tsx`) and `assistant/` + `illustrations/` states across auth, chat, explorer, cart, preview, and order placement.
+
+## 10. Integration Hardening & Operational Notes
+
+- **Group Ordering Agent Tools**: Supports `create_group_order`, `join_group_order`, `view_group_order`, `add_to_group_order`, `remove_from_group_order`, `leave_group_order`, and `lock_group_order` with `SELECT ... FOR UPDATE` concurrency locking, idempotent joins, join-code expiry (`GROUP_EXPIRED`), and single-checkout guards.
+- **Voice & Context Hardening**: Browser `SpeechRecognition` / `speechSynthesis` handles tab `visibilitychange`, unmount cleanup, duplicate recognition guards, and cancellation without spurious error banners. Optional Open-Meteo weather context (`WEATHER_PROVIDER_ENABLED`) caches per rounded coordinates and degrades gracefully on timeouts or malformed payloads.
+- **Evaluation & Test Results**:
+  - `make test`: `validate_dataset.py` (120 restaurants, 3,000 dishes, 40 intents), `pytest` (65 passed), `ruff`, `mypy` (82 source files), `vitest` (14 passed), `eslint`, `tsc`, and `next build` all pass.
+  - Deterministic evals: `app.evals` 120/120 (`100.00%`), `app.evals.intents` 40/40 (`100.00%`, 0 violations), `app.evals.intents --dataset hinglish` 20/20 (`100.00%`, 0 violations).
+  - Live LLM Hinglish sample (`--dataset hinglish --live --limit 5`): 5/5 passed (`0` constraint violations, `3.53s` avg latency, `\$0.0013` estimated cost).
+- **Known Operational Boundaries**:
+  - `OrderEventBus` (`backend/app/services/order_events.py`) is an in-process per-user pub/sub (`Queue(maxsize=50)`), suited for single-worker deployments; multi-worker deployments require Redis pub/sub or similar external broker, while `GET /api/orders/{id}` and manual refresh recover state across reconnects.
+  - Voice I/O relies on browser-native Web Speech APIs (`SpeechRecognition` / `speechSynthesis`), which require a Chromium/Safari-compatible browser and microphone permission.

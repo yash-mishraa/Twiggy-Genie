@@ -19,9 +19,10 @@ from app.services.cart_service import (
 )
 from app.services.catalog_service import get_restaurant, get_restaurant_menu, search_dishes
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
-from app.services.group_order_service import add_group_item, get_group_order
+from app.services.group_order_service import add_group_item, get_group_order, remove_group_item
 from app.services.group_order_service import create_group_order as create_group_svc
 from app.services.group_order_service import join_group_order as join_group_svc
+from app.services.group_order_service import leave_group_order as leave_group_svc
 from app.services.group_order_service import lock_group_order as lock_group_svc
 from app.services.order_service import cancel_order as cancel_user_order
 from app.services.order_service import get_order
@@ -237,6 +238,38 @@ AGENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "remove_from_group_order",
+            "description": (
+                "Remove an item from an OPEN group order "
+                "(own item for member, or any item for host)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "group_id": {"type": "string"},
+                    "item_id": {"type": "string"},
+                },
+                "required": ["group_id", "item_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "leave_group_order",
+            "description": (
+                "Leave an OPEN group order as a non-host participant, removing your items."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"group_id": {"type": "string"}},
+                "required": ["group_id"],
+            },
+        },
+    },
 ]
 
 
@@ -260,6 +293,20 @@ def describe_tool_call(name: str, args: dict[str, Any]) -> str:
         return "Fetching live order status..."
     if name == "cancel_order":
         return "Cancelling your order..."
+    if name == "create_group_order":
+        return "Creating shared group order..."
+    if name == "join_group_order":
+        return "Joining group order..."
+    if name == "view_group_order":
+        return "Loading group order summary..."
+    if name == "add_to_group_order":
+        return "Adding dish to group order..."
+    if name == "remove_from_group_order":
+        return "Removing dish from group order..."
+    if name == "leave_group_order":
+        return "Leaving group order..."
+    if name == "lock_group_order":
+        return "Locking group order..."
     return f"Running {name}..."
 
 
@@ -561,6 +608,20 @@ def execute_agent_tool(
         if name == "lock_group_order":
             grp = lock_group_svc(db, user, uuid.UUID(str(args["group_id"])))
             return grp.model_dump(mode="json")
+
+        if name == "remove_from_group_order":
+            grp = remove_group_item(
+                db,
+                user,
+                uuid.UUID(str(args["group_id"])),
+                uuid.UUID(str(args["item_id"])),
+            )
+            return grp.model_dump(mode="json")
+
+        if name == "leave_group_order":
+            gid = uuid.UUID(str(args["group_id"]))
+            leave_group_svc(db, user, gid)
+            return {"group_id": str(gid), "left": True}
 
         return {"error": {"code": "UNKNOWN_TOOL", "message": f"Unknown tool: {name}"}}
     except CommerceError as exc:

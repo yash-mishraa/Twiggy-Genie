@@ -173,7 +173,7 @@ def test_three_user_group_order_lifecycle_isolation_and_price_check(
 
 def test_hinglish_deterministic_eval_passes() -> None:
     res = asyncio.run(run_intents_eval(dataset="hinglish", live=False))
-    assert res["total"] == 12
-    assert res["passed"] == 12
+    assert res["total"] == 20
+    assert res["passed"] == 20
     assert res["constraint_violations"] == 0
     assert res["tool_selection_accuracy"] == 1.0

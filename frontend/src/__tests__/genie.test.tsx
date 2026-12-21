@@ -529,6 +529,14 @@ describe("Voice I/O and GroupOrderPanel UI", () => {
     expect(screen.getByText(/Voice Replies: On/i)).toBeInTheDocument();
     expect(speakSpy).toHaveBeenCalledTimes(1);
 
+    // Cancel voice input does not trigger an error message
+    fireEvent.click(screen.getByLabelText("Start voice input"));
+    fireEvent.click(screen.getByText("Cancel"));
+    act(() => {
+      latest.onend?.();
+    });
+    expect(screen.queryByText(/No speech captured/i)).not.toBeInTheDocument();
+
     vi.unstubAllGlobals();
   });
 });

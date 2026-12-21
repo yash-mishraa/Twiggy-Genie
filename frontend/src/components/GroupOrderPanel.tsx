@@ -289,13 +289,13 @@ export function GroupOrderPanel({
                       className="w-16 rounded-lg border border-[var(--border-default)] bg-white px-2 py-1.5"
                     />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                       placeholder="Special instructions (optional)"
-                      className="flex-1 rounded-lg border border-[var(--border-default)] bg-white px-2.5 py-1.5"
+                      className="min-w-0 flex-1 rounded-lg border border-[var(--border-default)] bg-white px-2.5 py-1.5"
                     />
                     <button
                       type="button"
