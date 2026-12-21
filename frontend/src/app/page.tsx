@@ -72,6 +72,8 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [cartCollapsed, setCartCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<"chat" | "explore" | "group">("chat");
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
@@ -701,8 +703,13 @@ export default function HomePage() {
       duration={400}
     >
     <div className="h-screen flex overflow-hidden bg-[var(--surface-primary)]">
-      <div className="hidden lg:block w-68 shrink-0">
-        <Sidebar
+      <div
+        className={`hidden lg:block shrink-0 overflow-hidden transition-all duration-300 ease-out ${
+          sidebarCollapsed ? "w-0 opacity-0" : "w-68 opacity-100"
+        }`}
+      >
+        <div className="w-68 h-full">
+          <Sidebar
           conversations={conversations}
           activeConversationId={activeConvId}
           profile={profile}
@@ -726,6 +733,7 @@ export default function HomePage() {
           onClearPreferences={handleClearPreferences}
           onLogout={handleLogout}
         />
+        </div>
       </div>
 
       {mobileSidebarOpen && (
@@ -771,6 +779,30 @@ export default function HomePage() {
               className="lg:hidden p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
               <BrandIcon name="menu" size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              className="hidden lg:inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition cursor-pointer"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className={`transition-transform duration-300 ${sidebarCollapsed ? "rotate-180" : ""}`}
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+                <path d="M15 10l-2 2 2 2" />
+              </svg>
             </button>
             <img
               src="/brand/logos/twiggy-genie-symbol.svg"
@@ -824,19 +856,36 @@ export default function HomePage() {
             </button>
           </nav>
 
-          <button
-            type="button"
-            aria-label="Open cart"
-            onClick={() => setMobileCartOpen(true)}
-            className="lg:hidden relative p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] min-h-[40px] min-w-[40px] flex items-center justify-center"
-          >
-            <BrandIcon name="cart" size={20} />
-            {cart && cart.items.length > 0 && (
-              <span className="tabular-price absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-[var(--brand-accent)] text-[var(--brand-primary)] text-[10px] font-bold flex items-center justify-center">
-                {cart.items.reduce((acc, i) => acc + i.quantity, 0)}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={cartCollapsed ? "Expand cart" : "Collapse cart"}
+              title={cartCollapsed ? "Expand cart" : "Collapse cart"}
+              onClick={() => setCartCollapsed((v) => !v)}
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition cursor-pointer"
+            >
+              <BrandIcon name="cart" size={16} />
+              <span>{cartCollapsed ? "Show Cart" : "Hide Cart"}</span>
+              {cart && cart.items.length > 0 && (
+                <span className="tabular-price px-1.5 py-0.5 rounded-full bg-[var(--brand-accent)] text-[var(--brand-primary)] text-[10px] font-bold">
+                  {cart.items.reduce((acc, i) => acc + i.quantity, 0)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label="Open cart"
+              onClick={() => setMobileCartOpen(true)}
+              className="lg:hidden relative p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] min-h-[40px] min-w-[40px] flex items-center justify-center"
+            >
+              <BrandIcon name="cart" size={20} />
+              {cart && cart.items.length > 0 && (
+                <span className="tabular-price absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-[var(--brand-accent)] text-[var(--brand-primary)] text-[10px] font-bold flex items-center justify-center">
+                  {cart.items.reduce((acc, i) => acc + i.quantity, 0)}
+                </span>
+              )}
+            </button>
+          </div>
         </header>
 
         {error && activeTab === "explore" && (
@@ -902,8 +951,13 @@ export default function HomePage() {
         )}
       </main>
 
-      <div className="hidden lg:block w-80 shrink-0">
-        <CartPanel
+      <div
+        className={`hidden lg:block shrink-0 overflow-hidden transition-all duration-300 ease-out ${
+          cartCollapsed ? "w-0 opacity-0" : "w-80 opacity-100"
+        }`}
+      >
+        <div className="w-80 h-full">
+          <CartPanel
           cart={cart}
           profile={profile}
           pendingPreview={pendingPreview}
@@ -920,6 +974,7 @@ export default function HomePage() {
           onPreviewOrder={handlePreviewOrder}
           busy={cartBusy}
         />
+        </div>
       </div>
 
       {mobileCartOpen && (
