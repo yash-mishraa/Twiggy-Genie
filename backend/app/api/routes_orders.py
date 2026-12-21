@@ -14,7 +14,7 @@ from app.schemas.commerce import (
     OrderPreviewRequest,
 )
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
-from app.services.order_service import cancel_order, get_order, list_orders
+from app.services.order_service import cancel_order, get_order, list_orders, simulate_due_orders
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
@@ -89,6 +89,7 @@ def get_order_detail(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     """Fetch a single order owned by the authenticated user."""
+    simulate_due_orders(db, step_seconds=30)
     return OrderOut.model_validate(get_order(db, user, order_id))
 
 

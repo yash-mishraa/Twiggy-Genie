@@ -124,7 +124,7 @@ npx @modelcontextprotocol/inspector
 
 ### 7. Genie AI Agent, Local Dev & Frontend Architecture
 
-- **Frontend (`frontend/src/`)**: Next.js App Router (`/`), Geist Sans & Mono typography, light food-tech palette (`#F8FAFC` canvas, `#FFFFFF` surfaces, `#0F172A` navy ink, `#F97316`/`#EA580C` coral-orange accents), `prefers-reduced-motion` support, and responsive desktop/tablet/mobile drawer layouts.
+- **Frontend (`frontend/src/`)**: Next.js App Router (`/`), `Fraunces` & `Inter` typography (tabular numerals for prices), Twiggy Genie brand tokens (`#FBF8F1` Oat Milk canvas, `#173D34` Deep Juniper primary, `#B9CF9A` Soft Sage, `#F5B585` Apricot), `prefers-reduced-motion` support, and responsive desktop/tablet/mobile drawer layouts.
 - **Components**: `AuthGate` (Quick Demo, Sign In, Sign Up), `Sidebar` (conversations + accessible `role="dialog"` dietary preferences), `ChatWorkspace` (streaming SSE, tool traces, retry, `OrderPreviewCard`, `Refresh Status`/`Cancel Order`), `RestaurantExplorer` (browse 120 restaurants, city/cuisine/open filters, dish menus), `DishCard`, and `CartPanel`.
 
 Start PostgreSQL, run migrations/seed, and launch both backend (`:8000`) and frontend (`:3000`) with one command:
@@ -168,11 +168,21 @@ Conversations are persisted in PostgreSQL (`conversations`, `conversation_messag
 
 ### 9. Evaluation Suite & CI
 
-Run the 120-scenario deterministic evaluation suite (20 scenarios each across intent understanding, multi-turn context, dietary safety, ordering safety, prompt injection, and tool reliability):
+Run the 40-intent dataset evaluation (`data/intents.json`, deterministic or `--live` against the configured LLM) and the 120-scenario safety/reliability suite:
 
 ```bash
+cd backend && uv run python -m app.evals.intents
+cd backend && uv run python -m app.evals.intents --live --limit 25
 cd backend && uv run python -m app.evals
 ```
+
+#### Measured Evaluation Results
+
+| Suite | Mode | Task Success | Constraint Violations | Avg Tool Calls | Avg Latency | Est. Cost |
+|---|---|---|---|---|---|---|
+| `data/intents.json` (40 intents) | Deterministic | 40 / 40 (100.0%) | 0 | 0.85 | 8.65 ms | \$0.00 |
+| `data/intents.json` (25 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 20 / 25 (80.0%) | 0 | 1.08 | 3,106.15 ms | ~\$0.0060 |
+| `app.evals` (120 scenarios) | Deterministic (`MockProvider`) | 120 / 120 (100.0%) | 0 | — | — | \$0.00 |
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs:
 - **Backend**: `validate_dataset.py`, Alembic migrations, `seed_db.py`, `pytest` (including all 120 eval scenarios), `ruff`, `mypy --strict`, and `python -m app.evals`.
