@@ -2,8 +2,8 @@
 @import "./tokens.css";
 
 :root {
-  --font-heading: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), system-ui, sans-serif;
+  --font-body: var(--font-dm-sans), system-ui, sans-serif;
 }
 
 body {
@@ -15,6 +15,8 @@ body {
 h1,
 h2,
 h3,
+nav,
+button,
 .font-display {
   font-family: var(--font-heading);
 }

@@ -11,8 +11,8 @@
   --status-success: #29613D;
   --status-warning: #82521C;
   --status-error: #A03938;
-  --font-heading: 'Fraunces', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
 }
 [data-theme='dark'] {
   --brand-primary: #B9CF9A;
