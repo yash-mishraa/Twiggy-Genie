@@ -529,6 +529,13 @@ describe("Voice I/O and GroupOrderPanel UI", () => {
     expect(screen.getByText(/Voice Replies: On/i)).toBeInTheDocument();
     expect(speakSpy).toHaveBeenCalledTimes(1);
 
+    // Network error in embedded browser shows actionable Chrome/Safari message
+    fireEvent.click(screen.getByLabelText("Start voice input"));
+    act(() => {
+      latest.onerror?.({ error: "network" });
+    });
+    expect(screen.getByText(/Open http:\/\/localhost:3000 in Google Chrome or Safari/i)).toBeInTheDocument();
+
     // Cancel voice input does not trigger an error message
     fireEvent.click(screen.getByLabelText("Start voice input"));
     fireEvent.click(screen.getByText("Cancel"));

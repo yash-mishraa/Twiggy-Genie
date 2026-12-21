@@ -162,6 +162,14 @@ export function ChatWorkspace({
         recognitionRef.current = null;
         if (event.error === "not-allowed") {
           setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
+        } else if (event.error === "network" || event.error === "service-not-allowed") {
+          setVoiceError(
+            "Speech recognition service is unavailable in this embedded browser. Open http://localhost:3000 in Google Chrome or Safari for live voice input, or type below."
+          );
+        } else if (event.error === "no-speech") {
+          setVoiceError("No speech detected. Please speak clearly and try again.");
+        } else if (event.error === "audio-capture") {
+          setVoiceError("No microphone found. Check your audio input device.");
         } else if (event.error !== "aborted") {
           setVoiceError(`Voice recognition failed (${event.error ?? "unknown"}).`);
         }
