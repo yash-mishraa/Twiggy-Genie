@@ -79,6 +79,7 @@ export default function HomePage() {
   const [openSettingsTab, setOpenSettingsTab] = useState<"diet" | "addresses" | "memory" | null>(
     null
   );
+  const [pendingSwitchDishId, setPendingSwitchDishId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const seenOrderEventsRef = useRef<Set<string>>(new Set());
 
@@ -87,6 +88,7 @@ export default function HomePage() {
       if (e.key === "Escape") {
         setMobileSidebarOpen(false);
         setMobileCartOpen(false);
+        setPendingSwitchDishId(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -444,19 +446,27 @@ export default function HomePage() {
       }
       const msg = err instanceof Error ? err.message : "Failed to add item";
       if (msg.includes("replace_cart=true")) {
-        if (window.confirm(`${msg}\n\nReplace your current cart with this restaurant?`)) {
-          try {
-            const replaced = await addCartItem(token, dishId, 1, true);
-            setCart(replaced);
-            setPendingPreview(null);
-            return;
-          } catch (replaceErr) {
-            handleActionError(replaceErr, "Failed to replace cart");
-            return;
-          }
-        }
+        setPendingSwitchDishId(dishId);
+        return;
       }
       setError(msg);
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleConfirmSwitchCart = async () => {
+    if (!token || !pendingSwitchDishId) return;
+    const dishId = pendingSwitchDishId;
+    setPendingSwitchDishId(null);
+    setCartBusy(true);
+    setError(null);
+    try {
+      const replaced = await addCartItem(token, dishId, 1, true);
+      setCart(replaced);
+      setPendingPreview(null);
+    } catch (replaceErr) {
+      handleActionError(replaceErr, "Failed to replace cart");
     } finally {
       setCartBusy(false);
     }
@@ -909,6 +919,47 @@ export default function HomePage() {
               busy={cartBusy}
               onCloseMobile={() => setMobileCartOpen(false)}
             />
+          </div>
+        </div>
+      )}
+      {pendingSwitchDishId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="switch-cart-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-default)] bg-white p-5 shadow-xl space-y-3">
+            <h3
+              id="switch-cart-title"
+              className="font-display text-base font-semibold text-[var(--text-primary)]"
+            >
+              Replace your current cart?
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Your cart already has items from{" "}
+              <span className="font-medium text-[var(--text-primary)]">
+                {cart?.restaurant_name ?? "another restaurant"}
+              </span>
+              . Twiggy orders are from one restaurant at a time. Clear it and add this dish?
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingSwitchDishId(null)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-primary)]"
+              >
+                Keep Current Cart
+              </button>
+              <button
+                type="button"
+                disabled={cartBusy}
+                onClick={() => void handleConfirmSwitchCart()}
+                className="px-3 py-1.5 rounded-lg bg-[var(--brand-primary)] text-white text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+              >
+                Replace Cart
+              </button>
+            </div>
           </div>
         </div>
       )}
