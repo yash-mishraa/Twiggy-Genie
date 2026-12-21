@@ -26,11 +26,14 @@ const SUGGESTED_PROMPTS = [
 interface ChatWorkspaceProps {
   messages: ChatMessage[];
   streaming: boolean;
+  loadingHistory?: boolean;
   error: string | null;
   onSend: (text: string) => void;
+  onRetry?: () => void;
   onStop: () => void;
   onAddDish: (dishId: string) => Promise<void>;
   onConfirmOrder: (confirmationId: string, highValueAck: boolean) => Promise<void>;
+  pendingConfirmationId?: string | null;
   onTrackOrder?: (orderId: string) => Promise<void>;
   onCancelOrder?: (orderId: string) => Promise<void>;
 }
@@ -38,11 +41,14 @@ interface ChatWorkspaceProps {
 export function ChatWorkspace({
   messages,
   streaming,
+  loadingHistory,
   error,
   onSend,
+  onRetry,
   onStop,
   onAddDish,
   onConfirmOrder,
+  pendingConfirmationId,
   onTrackOrder,
   onCancelOrder,
 }: ChatWorkspaceProps) {
@@ -87,8 +93,16 @@ export function ChatWorkspace({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5">
-        {messages.length === 0 ? (
+      <div
+        aria-live="polite"
+        className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5"
+      >
+        {loadingHistory ? (
+          <div className="max-w-3xl mx-auto space-y-4">
+            <div className="h-12 w-2/3 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            <div className="h-20 w-3/4 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+          </div>
+        ) : messages.length === 0 ? (
           <div className="max-w-2xl mx-auto pt-8 sm:pt-14 text-center space-y-6">
             <div className="inline-flex h-14 w-14 rounded-2xl bg-orange-100 text-orange-600 items-center justify-center">
               <Sparkles className="h-7 w-7" />
@@ -226,7 +240,14 @@ export function ChatWorkspace({
 
                 {msg.preview && !msg.orderPlaced && (
                   <div className="mt-2.5 w-full max-w-md">
-                    <OrderPreviewCard preview={msg.preview} onConfirm={onConfirmOrder} />
+                    <OrderPreviewCard
+                      preview={msg.preview}
+                      onConfirm={onConfirmOrder}
+                      disabled={
+                        pendingConfirmationId !== undefined &&
+                        pendingConfirmationId !== msg.preview.confirmation_id
+                      }
+                    />
                   </div>
                 )}
 
@@ -278,8 +299,20 @@ export function ChatWorkspace({
       </div>
 
       {error && (
-        <div className="mx-4 sm:mx-6 mb-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-700">
-          {error}
+        <div
+          role="alert"
+          className="mx-4 sm:mx-6 mb-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-700 flex items-center justify-between gap-2"
+        >
+          <span>{error}</span>
+          {onRetry && !streaming && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-semibold underline shrink-0 hover:text-rose-900"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LogOut,
   MessageSquare,
@@ -48,6 +48,15 @@ export function Sidebar({
     profile?.default_budget != null ? String(profile.default_budget) : ""
   );
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!editingProfile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEditingProfile(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editingProfile]);
 
   const openEditor = () => {
     if (profile) {
@@ -177,17 +186,25 @@ export function Sidebar({
       </div>
 
       {editingProfile && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="profile-dialog-title"
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+        >
           <form
             onSubmit={handleSave}
             className="bg-white text-slate-900 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base">Dietary Preferences</h3>
+              <h3 id="profile-dialog-title" className="font-bold text-base">
+                Dietary Preferences
+              </h3>
               <button
                 type="button"
+                aria-label="Close preferences"
                 onClick={() => setEditingProfile(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-400 hover:text-slate-700 p-1"
               >
                 <X className="h-5 w-5" />
               </button>

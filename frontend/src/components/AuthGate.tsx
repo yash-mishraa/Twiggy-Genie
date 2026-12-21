@@ -77,16 +77,18 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-6 text-sm font-medium">
+        <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-6 text-sm font-medium">
           {(["demo", "login", "register"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
+              role="tab"
+              aria-selected={mode === tab}
               onClick={() => {
                 setMode(tab);
                 setError(null);
               }}
-              className={`py-2 rounded-lg capitalize transition ${
+              className={`py-2 min-h-[40px] rounded-lg capitalize transition ${
                 mode === tab
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -201,7 +203,10 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           )}
 
           {error && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700"
+            >
               {error}
             </div>
           )}
@@ -209,7 +214,7 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2 shadow-xs"
+            className="w-full min-h-[44px] rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2 shadow-xs"
           >
             <Sparkles className="h-4 w-4" />
             {loading

@@ -3,8 +3,10 @@ import {
   Cart,
   ConversationSummary,
   DietType,
+  Dish,
   Order,
   OrderPreview,
+  Restaurant,
   SSEFrame,
   UserProfile,
 } from "./types";
@@ -102,6 +104,30 @@ export async function logoutUser(token: string): Promise<{ revoked: boolean }> {
   } catch {
     return { revoked: false };
   }
+}
+
+export async function fetchRestaurants(params?: {
+  city?: string;
+  cuisine?: string;
+  is_open?: boolean;
+  limit?: number;
+  offset?: number;
+}): Promise<{ total: number; items: Restaurant[] }> {
+  const qs = new URLSearchParams();
+  if (params?.city) qs.set("city", params.city);
+  if (params?.cuisine) qs.set("cuisine", params.cuisine);
+  if (params?.is_open !== undefined) qs.set("is_open", String(params.is_open));
+  qs.set("limit", String(params?.limit ?? 24));
+  qs.set("offset", String(params?.offset ?? 0));
+  const res = await safeFetch(`${API_BASE_URL}/api/restaurants?${qs.toString()}`);
+  return handleJson<{ total: number; items: Restaurant[] }>(res);
+}
+
+export async function fetchRestaurantMenu(
+  restaurantId: string
+): Promise<{ total: number; items: Dish[] }> {
+  const res = await safeFetch(`${API_BASE_URL}/api/restaurants/${restaurantId}/menu?limit=50`);
+  return handleJson<{ total: number; items: Dish[] }>(res);
 }
 
 export async function fetchProfile(token: string): Promise<UserProfile> {

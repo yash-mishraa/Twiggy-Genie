@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Menu, ShoppingBag } from "lucide-react";
+import { Menu, MessageSquare, ShoppingBag, Store } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
+import { RestaurantExplorer } from "@/components/RestaurantExplorer";
 import { Sidebar } from "@/components/Sidebar";
 import {
   addCartItem,
@@ -56,7 +57,21 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"chat" | "explore">("chat");
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileSidebarOpen(false);
+        setMobileCartOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const loadWorkspace = useCallback(async (authToken: string) => {
     try {
@@ -120,6 +135,8 @@ export default function HomePage() {
   const handleSelectConversation = async (id: string) => {
     if (!token) return;
     setMobileSidebarOpen(false);
+    setActiveTab("chat");
+    setLoadingHistory(true);
     setError(null);
     try {
       const detail = await getConversationDetail(token, id);
@@ -143,6 +160,8 @@ export default function HomePage() {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load conversation");
+    } finally {
+      setLoadingHistory(false);
     }
   };
 
@@ -158,6 +177,8 @@ export default function HomePage() {
 
   const handleSend = async (text: string) => {
     if (!token || streaming) return;
+    setLastPrompt(text);
+    setActiveTab("chat");
     setError(null);
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -332,6 +353,7 @@ export default function HomePage() {
     try {
       const preview = await previewOrderApi(token);
       setPendingPreview(preview);
+      setActiveTab("chat");
       setMessages((prev) => [
         ...prev,
         {
@@ -459,24 +481,53 @@ export default function HomePage() {
       )}
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label="Open menu"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="font-bold text-slate-900 text-sm sm:text-base">Twiggy Genie</h1>
+            <h1 className="font-bold text-slate-900 text-sm sm:text-base whitespace-nowrap">
+              Twiggy Genie
+            </h1>
           </div>
+
+          <nav aria-label="Workspace mode" className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-medium shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab("chat")}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                activeTab === "chat"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+              <span>Chat</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("explore")}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                activeTab === "explore"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Store className="h-3.5 w-3.5 shrink-0" />
+              <span>Explore</span>
+            </button>
+          </nav>
 
           <button
             type="button"
             aria-label="Open cart"
             onClick={() => setMobileCartOpen(true)}
-            className="lg:hidden relative p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+            className="lg:hidden relative p-2 rounded-lg text-slate-700 hover:bg-slate-100 min-h-[40px] min-w-[40px] flex items-center justify-center"
           >
             <ShoppingBag className="h-5 w-5" />
             {cart && cart.items.length > 0 && (
@@ -487,17 +538,24 @@ export default function HomePage() {
           </button>
         </header>
 
-        <ChatWorkspace
-          messages={messages}
-          streaming={streaming}
-          error={error}
-          onSend={handleSend}
-          onStop={() => abortRef.current?.abort()}
-          onAddDish={handleAddDish}
-          onConfirmOrder={handleConfirmOrder}
-          onTrackOrder={handleTrackOrder}
-          onCancelOrder={handleCancelOrder}
-        />
+        {activeTab === "explore" ? (
+          <RestaurantExplorer onAddDish={handleAddDish} />
+        ) : (
+          <ChatWorkspace
+            messages={messages}
+            streaming={streaming}
+            loadingHistory={loadingHistory}
+            error={error}
+            onSend={handleSend}
+            onRetry={lastPrompt ? () => void handleSend(lastPrompt) : undefined}
+            onStop={() => abortRef.current?.abort()}
+            onAddDish={handleAddDish}
+            onConfirmOrder={handleConfirmOrder}
+            pendingConfirmationId={pendingPreview?.confirmation_id ?? null}
+            onTrackOrder={handleTrackOrder}
+            onCancelOrder={handleCancelOrder}
+          />
+        )}
       </main>
 
       <div className="hidden lg:block w-80 shrink-0">

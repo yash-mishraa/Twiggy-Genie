@@ -122,7 +122,10 @@ npx @modelcontextprotocol/inspector
 
 **Confirmation Security**: `preview_order` computes a deterministic SHA-256 `cart_snapshot_hash` and persists a 5-minute single-use `confirmation_id` in PostgreSQL. Any cart or profile change invalidates outstanding confirmations, orders over ₹2,000 require `high_value_acknowledged=true`, and `place_order` consumes the confirmation atomically under `SELECT ... FOR UPDATE`.
 
-### 7. Genie AI Agent, Local Dev & Frontend Setup
+### 7. Genie AI Agent, Local Dev & Frontend Architecture
+
+- **Frontend (`frontend/src/`)**: Next.js App Router (`/`), Geist Sans & Mono typography, light food-tech palette (`#F8FAFC` canvas, `#FFFFFF` surfaces, `#0F172A` navy ink, `#F97316`/`#EA580C` coral-orange accents), `prefers-reduced-motion` support, and responsive desktop/tablet/mobile drawer layouts.
+- **Components**: `AuthGate` (Quick Demo, Sign In, Sign Up), `Sidebar` (conversations + accessible `role="dialog"` dietary preferences), `ChatWorkspace` (streaming SSE, tool traces, retry, `OrderPreviewCard`, `Refresh Status`/`Cancel Order`), `RestaurantExplorer` (browse 120 restaurants, city/cuisine/open filters, dish menus), `DishCard`, and `CartPanel`.
 
 Start PostgreSQL, run migrations/seed, and launch both backend (`:8000`) and frontend (`:3000`) with one command:
 

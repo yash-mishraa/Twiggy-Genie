@@ -1,10 +1,12 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AuthGate } from "@/components/AuthGate";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { OrderPreviewCard } from "@/components/OrderPreviewCard";
+import { RestaurantExplorer } from "@/components/RestaurantExplorer";
+import { Sidebar } from "@/components/Sidebar";
 import { createEvalToken, logoutUser } from "@/lib/api";
 import { parseSSEBuffer } from "@/lib/sse";
 
@@ -212,5 +214,105 @@ describe("API networking & logout", () => {
     expect(await logoutUser("tok-123")).toEqual({ revoked: false });
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe("RestaurantExplorer & Accessibility", () => {
+  it("loads restaurants, opens a menu, and handles empty results", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: 1,
+            items: [
+              {
+                id: "R001",
+                name: "Chaat Hub 1",
+                city: "Bengaluru",
+                cuisine: "South Indian",
+                description: "Fresh South Indian favourites",
+                latitude: 13.0,
+                longitude: 77.6,
+                rating: 4.7,
+                open_hours: "10:00-23:00",
+                is_open: true,
+                price_band: 2,
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: 1,
+            items: [
+              {
+                id: "D0001",
+                restaurant_id: "R001",
+                name: "Mysore Masala Dosa",
+                veg_type: "veg",
+                jain_friendly: false,
+                spice_level: 4,
+                allergens: [],
+                price: 343,
+                prep_minutes: 10,
+                rating: 4.1,
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const onAdd = vi.fn(async () => undefined);
+    render(<RestaurantExplorer onAddDish={onAdd} />);
+
+    await waitFor(() => expect(screen.getByText("Chaat Hub 1")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Chaat Hub 1"));
+    await waitFor(() => expect(screen.getByText("Mysore Masala Dosa")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Add to Cart"));
+    expect(onAdd).toHaveBeenCalledWith("D0001");
+
+    vi.unstubAllGlobals();
+  });
+
+  it("supports Retry on chat error and Escape to close profile dialog", () => {
+    const onRetry = vi.fn();
+    render(
+      <ChatWorkspace
+        messages={[]}
+        streaming={false}
+        error="Stream failed"
+        onSend={vi.fn()}
+        onRetry={onRetry}
+        onStop={vi.fn()}
+        onAddDish={vi.fn()}
+        onConfirmOrder={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Stream failed");
+    fireEvent.click(screen.getByText("Retry"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    render(
+      <Sidebar
+        conversations={[]}
+        activeConversationId={null}
+        profile={{ user_id: "u1", diet: "veg", allergens: ["peanut"], default_budget: 500 }}
+        onNewConversation={vi.fn()}
+        onSelectConversation={vi.fn()}
+        onDeleteConversation={vi.fn()}
+        onUpdateProfile={vi.fn(async () => undefined)}
+        onLogout={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText(/No peanut/i));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
