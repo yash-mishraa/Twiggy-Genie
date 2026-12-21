@@ -42,6 +42,7 @@ import {
   Address,
   Cart,
   ChatMessage,
+  ChatRestaurantCard,
   ConversationSummary,
   DietType,
   DishSummary,
@@ -378,16 +379,69 @@ export default function HomePage() {
             const toolName = String(frame.data.name ?? "");
             const result = (frame.data.result as Record<string, unknown>) ?? {};
             const hasError = "error" in result;
-            const dishes =
-              toolName === "search_restaurants" && Array.isArray(result.items)
-                ? (result.items as DishSummary[])
-                : undefined;
+            const wantsRestaurantsOnly =
+              /\brestaurant(s)?\b/i.test(text) &&
+              !/\b(dish|dishes|menu|food|eat|spicy|sweet|under\s*₹?\d+|biryani|paneer|dosa|curry|chaat|tikka)\b/i.test(
+                text
+              );
+
+            let restaurants: ChatRestaurantCard[] | undefined;
+            let dishes: DishSummary[] | undefined;
+
+            if (toolName === "search_restaurants" && Array.isArray(result.items)) {
+              const items = result.items as DishSummary[];
+              if (wantsRestaurantsOnly) {
+                const seen = new Set<string>();
+                restaurants = [];
+                for (const item of items) {
+                  if (!seen.has(item.restaurant_id)) {
+                    seen.add(item.restaurant_id);
+                    restaurants.push({
+                      restaurant_id: item.restaurant_id,
+                      restaurant_name: item.restaurant_name,
+                      cuisine: item.cuisine,
+                      city: item.city,
+                      restaurant_rating: item.restaurant_rating,
+                      is_open: item.is_open,
+                      estimated_eta_minutes: item.estimated_eta_minutes,
+                    });
+                  }
+                }
+              } else {
+                dishes = items;
+              }
+            } else if (toolName === "get_menu" && Array.isArray(result.dishes)) {
+              const rid = String(result.restaurant_id ?? "");
+              const rname = String(result.restaurant_name ?? "");
+              const isOpen = Boolean(result.is_open ?? true);
+              dishes = (result.dishes as Record<string, unknown>[])
+                .filter((d) => d.eligible_for_user !== false)
+                .map((d) => ({
+                  dish_id: String(d.id ?? ""),
+                  name: String(d.name ?? ""),
+                  restaurant_id: rid,
+                  restaurant_name: rname,
+                  city: "",
+                  cuisine: "",
+                  restaurant_rating: 0,
+                  is_open: isOpen,
+                  veg_type: (d.veg_type as DishSummary["veg_type"]) ?? "veg",
+                  jain_friendly: Boolean(d.jain_friendly),
+                  spice_level: Number(d.spice_level ?? 0),
+                  allergens: Array.isArray(d.allergens) ? (d.allergens as string[]) : [],
+                  price: Number(d.price ?? 0),
+                  prep_minutes: Number(d.prep_minutes ?? 15),
+                  rating: Number(d.rating ?? 0),
+                  estimated_eta_minutes: null,
+                }));
+            }
 
             setMessages((prev) =>
               prev.map((m) => {
                 if (m.id !== assistantId) return m;
                 return {
                   ...m,
+                  restaurants: restaurants ?? m.restaurants,
                   dishes: dishes ?? m.dishes,
                   toolTraces: m.toolTraces?.map((t) =>
                     t.id === callId

@@ -436,9 +436,57 @@ export function ChatWorkspace({
                       </div>
                     </div>
 
+                    {msg.restaurants && msg.restaurants.length > 0 && (
+                      <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
+                        {msg.restaurants.slice(0, 8).map((r) => (
+                          <button
+                            key={r.restaurant_id}
+                            type="button"
+                            onClick={() =>
+                              onSend(
+                                `Show me all dishes from ${r.restaurant_name} (${r.restaurant_id})`
+                              )
+                            }
+                            className="group text-left bg-white rounded-2xl border border-[var(--border-default)] p-4 shadow-xs hover:border-[var(--brand-primary)] transition flex flex-col justify-between gap-2.5 cursor-pointer"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h4 className="font-semibold text-sm text-[var(--text-primary)]">
+                                  {r.restaurant_name}
+                                </h4>
+                                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                                  {r.cuisine} · {r.city}
+                                </p>
+                              </div>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                                  r.is_open
+                                    ? "bg-[var(--brand-secondary)]/50 text-[var(--brand-primary)]"
+                                    : "bg-[var(--surface-secondary)] text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {r.is_open ? "Open" : "Closed"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--border-default)]/60">
+                              <span className="text-[var(--text-secondary)]">
+                                ★ {r.restaurant_rating.toFixed(1)}
+                                {r.estimated_eta_minutes !== null
+                                  ? ` · ${r.estimated_eta_minutes} min ETA`
+                                  : ""}
+                              </span>
+                              <span className="font-semibold text-[var(--brand-primary)] group-hover:translate-x-0.5 transition-transform">
+                                View Menu →
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     {msg.dishes && msg.dishes.length > 0 && (
                       <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
-                        {msg.dishes.slice(0, 4).map((dish) => (
+                        {msg.dishes.slice(0, 12).map((dish) => (
                           <DishCard
                             key={dish.dish_id}
                             dish={dish}

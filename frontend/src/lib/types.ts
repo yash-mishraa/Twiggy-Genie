@@ -100,12 +100,23 @@ export interface ToolTrace {
   status: "running" | "done" | "error";
 }
 
+export interface ChatRestaurantCard {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  city: string;
+  restaurant_rating: number;
+  is_open: boolean;
+  estimated_eta_minutes: number | null;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: string;
   toolTraces?: ToolTrace[];
+  restaurants?: ChatRestaurantCard[];
   dishes?: DishSummary[];
   preview?: OrderPreview;
   orderPlaced?: Order;
