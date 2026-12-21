@@ -380,8 +380,8 @@ export default function HomePage() {
             const result = (frame.data.result as Record<string, unknown>) ?? {};
             const hasError = "error" in result;
             const wantsRestaurantsOnly =
-              /\brestaurant(s)?\b/i.test(text) &&
-              !/\b(dish|dishes|menu|food|eat|spicy|sweet|under\s*₹?\d+|biryani|paneer|dosa|curry|chaat|tikka)\b/i.test(
+              /\b(restaurant|restaurants|places|open now|what'?s open|whats open)\b/i.test(text) &&
+              !/\b(dish|dishes|menu|food|eat|spicy|sweet|under\s*₹?\d+|biryani|paneer|dosa|curry|chaat|tikka|meal|snacks)\b/i.test(
                 text
               );
 
@@ -480,6 +480,51 @@ export default function HomePage() {
       );
       const convs = await listConversations(token);
       setConversations(convs);
+
+      // If the user asked for restaurants and the model answered from prior turn context without re-running search_restaurants,
+      // surface the restaurant cards from the latest search_restaurants tool trace in the conversation.
+      const asksRestaurants =
+        /\b(restaurant|restaurants|places|open now|what'?s open|whats open)\b/i.test(text) &&
+        !/\b(dish|dishes|menu|food|eat|spicy|sweet|under\s*₹?\d+|biryani|paneer|dosa|curry|chaat|tikka|meal|snacks)\b/i.test(
+          text
+        );
+      if (asksRestaurants) {
+        setMessages((prev) => {
+          const targetMsg = prev.find((m) => m.id === assistantId);
+          if (!targetMsg || targetMsg.restaurants?.length || targetMsg.dishes?.length) return prev;
+          let fallbackItems: DishSummary[] | null = null;
+          for (let i = prev.length - 1; i >= 0; i--) {
+            const trace = prev[i].toolTraces?.find(
+              (t) =>
+                t.name === "search_restaurants" &&
+                t.result &&
+                Array.isArray((t.result as Record<string, unknown>).items)
+            );
+            if (trace?.result) {
+              fallbackItems = (trace.result as Record<string, unknown>).items as DishSummary[];
+              break;
+            }
+          }
+          if (!fallbackItems?.length) return prev;
+          const seen = new Set<string>();
+          const cards: ChatRestaurantCard[] = [];
+          for (const item of fallbackItems) {
+            if (!seen.has(item.restaurant_id)) {
+              seen.add(item.restaurant_id);
+              cards.push({
+                restaurant_id: item.restaurant_id,
+                restaurant_name: item.restaurant_name,
+                cuisine: item.cuisine,
+                city: item.city,
+                restaurant_rating: item.restaurant_rating,
+                is_open: item.is_open,
+                estimated_eta_minutes: item.estimated_eta_minutes,
+              });
+            }
+          }
+          return prev.map((m) => (m.id === assistantId ? { ...m, restaurants: cards } : m));
+        });
+      }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         handleActionError(err, "Streaming failed");
