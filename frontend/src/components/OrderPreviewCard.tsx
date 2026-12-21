@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { OrderPreview } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
+import BorderGlow from "./reactbits/BorderGlow";
+import StarBorder from "./reactbits/StarBorder";
 
 interface OrderPreviewCardProps {
   preview: OrderPreview;
@@ -31,7 +33,16 @@ export function OrderPreviewCard({ preview, onConfirm, disabled }: OrderPreviewC
   const deliveryAddr = preview.delivery_address ?? preview.delivery_address_snapshot;
 
   return (
-    <div className="bg-white rounded-xl border-2 border-[var(--brand-accent)] p-4 shadow-xs space-y-3">
+    <BorderGlow
+      backgroundColor="#FFFFFF"
+      borderRadius={16}
+      colors={["#B9CF9A", "#F5B585", "#597854"]}
+      glowColor="28 84 74"
+      glowRadius={22}
+      glowIntensity={0.45}
+      fillOpacity={0.18}
+    >
+    <div className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--status-warning)]">
@@ -98,15 +109,23 @@ export function OrderPreviewCard({ preview, onConfirm, disabled }: OrderPreviewC
         </div>
       )}
 
-      <button
+      <StarBorder
         type="button"
         disabled={!canSubmit}
         onClick={handleConfirm}
-        className="w-full min-h-[42px] rounded-xl bg-[var(--status-success)] hover:opacity-95 disabled:opacity-50 text-[var(--surface-primary)] font-semibold text-xs py-2.5 transition flex items-center justify-center gap-1.5"
+        color="#F5B585"
+        trailColor="#B9CF9A"
+        backgroundColor="#29613D"
+        textColor="#FBF8F1"
+        borderColor="rgba(41, 97, 61, 0.35)"
+        radius={12}
+        glow={0.5}
+        className="w-full min-h-[42px] font-semibold text-xs py-2.5"
       >
         <BrandIcon name="confirm" size={16} />
-        {submitting ? "Placing Order..." : "Confirm & Place Order"}
-      </button>
+        <span>{submitting ? "Placing Order..." : "Confirm & Place Order"}</span>
+      </StarBorder>
     </div>
+    </BorderGlow>
   );
 }

@@ -9,6 +9,7 @@ import {
   UserProfile,
 } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
+import LineSidebar from "./reactbits/LineSidebar";
 
 const ALLERGENS = ["peanut", "dairy", "gluten", "tree_nut", "soy", "egg", "shellfish"];
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -239,6 +240,34 @@ export function Sidebar({
           <BrandIcon name="plus" size={16} />
           New Order Chat
         </button>
+      </div>
+
+      <div className="px-3 pb-2 border-b border-[#57736A]/35">
+        <LineSidebar
+          items={["Dietary & Budget", "Delivery Addresses", "Preference Memory"]}
+          accentColor="#F5B585"
+          textColor="#CAD7C8"
+          markerColor="#57736A"
+          markerLength={18}
+          markerGap={8}
+          maxShift={10}
+          itemGap={8}
+          fontSize={0.82}
+          showIndex={false}
+          activeIndex={
+            editingProfile
+              ? modalTab === "diet"
+                ? 0
+                : modalTab === "addresses"
+                  ? 1
+                  : 2
+              : null
+          }
+          onItemClick={(idx) => {
+            setModalTab(idx === 0 ? "diet" : idx === 1 ? "addresses" : "memory");
+            setEditingProfile(true);
+          }}
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 space-y-1">

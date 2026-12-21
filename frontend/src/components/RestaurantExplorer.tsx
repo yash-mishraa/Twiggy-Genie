@@ -5,6 +5,7 @@ import { fetchRestaurantMenu, fetchRestaurants } from "@/lib/api";
 import { Dish, DishSummary, Restaurant } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
 import { DishCard } from "./DishCard";
+import AnimatedContent from "./reactbits/AnimatedContent";
 
 const CITIES = ["", "Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 
@@ -271,7 +272,13 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
             </p>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <AnimatedContent
+            trigger="mount"
+            distance={18}
+            duration={0.4}
+            stagger={0.04}
+            className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+          >
             {restaurants.map((r) => (
               <button
                 key={r.id}
@@ -310,7 +317,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
                 </div>
               </button>
             ))}
-          </div>
+          </AnimatedContent>
         )}
       </div>
     </section>

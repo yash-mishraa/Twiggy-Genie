@@ -6,6 +6,8 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { GroupOrderPanel } from "@/components/GroupOrderPanel";
+import { IntroSplash } from "@/components/IntroSplash";
+import ClickSpark from "@/components/reactbits/ClickSpark";
 import { RestaurantExplorer } from "@/components/RestaurantExplorer";
 import { Sidebar } from "@/components/Sidebar";
 import {
@@ -80,6 +82,7 @@ export default function HomePage() {
     null
   );
   const [pendingSwitchDishId, setPendingSwitchDishId] = useState<string | null>(null);
+  const [showIntro, setShowIntro] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
   const seenOrderEventsRef = useRef<Set<string>>(new Set());
 
@@ -675,10 +678,28 @@ export default function HomePage() {
   };
 
   if (!token) {
-    return <AuthGate onAuthenticated={handleAuthenticated} />;
+    return (
+      <ClickSpark
+        sparkColor={["#F5B585", "#B9CF9A", "#597854"]}
+        sparkCount={7}
+        sparkSize={10}
+        sparkRadius={24}
+        duration={420}
+      >
+        {showIntro && <IntroSplash onComplete={() => setShowIntro(false)} />}
+        <AuthGate onAuthenticated={handleAuthenticated} />
+      </ClickSpark>
+    );
   }
 
   return (
+    <ClickSpark
+      sparkColor={["#F5B585", "#B9CF9A", "#597854"]}
+      sparkCount={7}
+      sparkSize={10}
+      sparkRadius={22}
+      duration={400}
+    >
     <div className="h-screen flex overflow-hidden bg-[var(--surface-primary)]">
       <div className="hidden lg:block w-68 shrink-0">
         <Sidebar
@@ -964,5 +985,6 @@ export default function HomePage() {
         </div>
       )}
     </div>
+    </ClickSpark>
   );
 }

@@ -5,6 +5,9 @@ import { ChatMessage } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
 import { DishCard } from "./DishCard";
 import { OrderPreviewCard } from "./OrderPreviewCard";
+import AnimatedContent from "./reactbits/AnimatedContent";
+import BlurText from "./reactbits/BlurText";
+import ShinyText from "./reactbits/ShinyText";
 
 const SUGGESTED_PROMPTS = [
   "Find me something spicy under ₹300 that arrives within 30 minutes.",
@@ -255,14 +258,27 @@ export function ChatWorkspace({
               height={160}
               className="w-60 h-auto mx-auto"
             />
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)]">
-                What are you craving today?
-              </h2>
-              <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-lg mx-auto">
-                Tell Genie your budget, spice preference, or delivery time. Your dietary and
-                allergen guardrails are always protected.
-              </p>
+            <div className="space-y-1.5">
+              <BlurText
+                text="What are you craving today?"
+                effect="blur"
+                animateBy="words"
+                direction="top"
+                trigger="load"
+                delay={70}
+                stepDuration={0.32}
+                blur={6}
+                distance={18}
+                className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] justify-center"
+              />
+              <ShinyText
+                text="Tell Genie your budget, spice preference, or delivery time — dietary & allergen guardrails are always protected."
+                color="#53645A"
+                shineColor="#173D34"
+                speed={3.2}
+                shineWidth={35}
+                className="text-sm max-w-lg mx-auto"
+              />
             </div>
             <img
               src="/brand/decor/table-divider.svg"
@@ -272,18 +288,24 @@ export function ChatWorkspace({
               height={24}
               className="w-40 h-auto mx-auto opacity-60"
             />
-            <div className="grid sm:grid-cols-3 gap-2.5 text-left">
+            <AnimatedContent
+              trigger="mount"
+              distance={16}
+              duration={0.45}
+              stagger={0.07}
+              className="grid sm:grid-cols-3 gap-2.5 text-left"
+            >
               {SUGGESTED_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => onSend(prompt)}
-                  className="bg-white hover:border-[var(--brand-primary)] border border-[var(--border-default)] rounded-xl p-3.5 text-xs text-[var(--text-primary)] transition shadow-xs"
+                  className="bg-white hover:border-[var(--brand-primary)] border border-[var(--border-default)] rounded-xl p-3.5 text-xs text-[var(--text-primary)] transition shadow-xs cursor-pointer"
                 >
                   {prompt}
                 </button>
               ))}
-            </div>
+            </AnimatedContent>
           </div>
         ) : (
           <div className="max-w-3xl mx-auto space-y-5">

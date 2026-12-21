@@ -4,6 +4,11 @@ import { useState } from "react";
 import { createEvalToken, loginUser, registerUser } from "@/lib/api";
 import { DietType } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
+import AnimatedContent from "./reactbits/AnimatedContent";
+import BlurText from "./reactbits/BlurText";
+import BorderGlow from "./reactbits/BorderGlow";
+import ShinyText from "./reactbits/ShinyText";
+import StarBorder from "./reactbits/StarBorder";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["peanut", "dairy", "gluten", "tree_nut", "soy", "egg", "shellfish"];
@@ -65,14 +70,14 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
   };
 
   return (
-    <div className="relative min-h-screen bg-[var(--surface-primary)] flex items-center justify-center p-4 overflow-hidden">
+    <div className="relative min-h-screen bg-[var(--surface-primary)] flex items-center justify-center p-4 sm:p-8 overflow-x-hidden">
       <img
         src="/brand/decor/plate-rings.svg"
         alt=""
         aria-hidden="true"
         width={260}
         height={160}
-        className="pointer-events-none select-none fixed -bottom-8 -right-8 w-80 h-auto opacity-30"
+        className="pointer-events-none select-none fixed -bottom-10 -right-10 w-80 h-auto opacity-25"
       />
       <img
         src="/brand/decor/leaf-study.svg"
@@ -80,190 +85,270 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
         aria-hidden="true"
         width={260}
         height={160}
-        className="pointer-events-none select-none fixed -top-6 -left-10 w-72 h-auto opacity-25"
+        className="pointer-events-none select-none fixed -top-8 -left-12 w-72 h-auto opacity-20"
       />
 
-      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-sm border border-[var(--border-default)] p-6 sm:p-8">
-        <div className="mb-6">
-          <img
-            src="/brand/logos/twiggy-genie-logo.svg"
-            alt="Twiggy Genie"
-            width={182}
-            height={40}
-            className="h-10 w-auto"
+      <div className="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Editorial Brand Narrative */}
+        <div className="lg:col-span-6 space-y-6 text-left">
+          <div className="flex items-center gap-3">
+            <img
+              src="/brand/logos/twiggy-genie-logo.svg"
+              alt="Twiggy Genie"
+              width={182}
+              height={40}
+              className="h-10 w-auto"
+            />
+            <h1 className="sr-only">Twiggy Genie</h1>
+          </div>
+
+          <BlurText
+            text="Dining, thoughtfully orchestrated."
+            effect="blur"
+            animateBy="words"
+            direction="top"
+            trigger="load"
+            delay={90}
+            stepDuration={0.35}
+            blur={8}
+            distance={24}
+            className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--brand-primary)] leading-[1.12]"
           />
-          <h1 className="sr-only">Twiggy Genie</h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-2">
-            AI-powered conversational food ordering
-          </p>
-        </div>
 
-        <div
-          role="tablist"
-          aria-label="Authentication mode"
-          className="grid grid-cols-3 gap-1 bg-[var(--surface-secondary)] p-1 rounded-xl mb-6 text-sm font-medium"
-        >
-          {(["demo", "login", "register"] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={mode === tab}
-              onClick={() => {
-                setMode(tab);
-                setError(null);
-              }}
-              className={`py-2 min-h-[40px] rounded-lg capitalize transition ${
-                mode === tab
-                  ? "bg-white text-[var(--text-primary)] shadow-xs font-semibold"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {tab === "demo" ? "Quick Demo" : tab === "login" ? "Sign In" : "Sign Up"}
-            </button>
-          ))}
-        </div>
+          <div className="space-y-2">
+            <ShinyText
+              text="120 curated kitchens · 3,000 dishes · 6 Indian cities"
+              color="#53645A"
+              shineColor="#173D34"
+              speed={3}
+              shineWidth={35}
+              className="text-xs sm:text-sm uppercase tracking-[0.14em] font-semibold"
+            />
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-lg leading-relaxed">
+              Order naturally in English or Hinglish with server-enforced dietary & allergen
+              guardrails, live delivery tracking, and shared group tables.
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode !== "demo" && (
-            <>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                />
-              </div>
-            </>
-          )}
-
-          {mode !== "login" && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                    Diet
-                  </label>
-                  <select
-                    value={diet}
-                    onChange={(e) => setDiet(e.target.value as DietType)}
-                    className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                  >
-                    {DIETS.map((d) => (
-                      <option key={d.value} value={d.value}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                    City
-                  </label>
-                  <select
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                  >
-                    {CITIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                  Default Budget (₹, optional)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100000}
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  className="tabular-price w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                  Allergens to Exclude
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ALLERGENS.map((item) => {
-                    const active = allergens.includes(item);
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => toggleAllergen(item)}
-                        className={`px-2.5 py-1 rounded-full text-xs font-medium border transition ${
-                          active
-                            ? "bg-[var(--brand-accent)]/35 border-[var(--brand-accent)] text-[var(--text-primary)] font-semibold"
-                            : "bg-[var(--surface-primary)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
-                        }`}
-                      >
-                        {item}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3 py-2 text-xs text-[var(--status-error)] flex items-center gap-2"
-            >
-              <BrandIcon name="error" size={16} className="shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full min-h-[44px] rounded-xl bg-[var(--brand-primary)] hover:opacity-95 disabled:opacity-60 text-[var(--surface-primary)] font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2 shadow-xs"
+          <AnimatedContent
+            trigger="mount"
+            distance={18}
+            duration={0.5}
+            stagger={0.08}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2"
           >
-            <BrandIcon name="assistant" size={16} />
-            {loading
-              ? "Connecting..."
-              : mode === "demo"
-              ? "Start Ordering with Genie"
-              : mode === "login"
-              ? "Sign In"
-              : "Create Account"}
-          </button>
-        </form>
+            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
+              <p className="text-xs font-semibold text-[var(--brand-primary)]">Allergen-Safe</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Strict Veg, Jain, Egg & allergen exclusions enforced server-side.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
+              <p className="text-xs font-semibold text-[var(--brand-primary)]">Preview First</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Every order requires an explicit confirmation & ₹2,000+ check.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-secondary)]/80 border border-[var(--border-default)] p-3.5">
+              <p className="text-xs font-semibold text-[var(--brand-primary)]">Shared Tables</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Collaborate live on group orders with automatic split totals.
+              </p>
+            </div>
+          </AnimatedContent>
+        </div>
 
-        <div className="mt-5 pt-4 border-t border-[var(--border-default)] flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-          <BrandIcon name="confirm" size={16} className="text-[var(--status-success)] shrink-0" />
-          <span>Dietary, allergen, and order confirmation rules are enforced server-side.</span>
+        {/* Interactive Auth Surface */}
+        <div className="lg:col-span-6 w-full max-w-md mx-auto lg:ml-auto">
+          <BorderGlow
+            backgroundColor="#FFFFFF"
+            borderRadius={28}
+            colors={["#B9CF9A", "#F5B585", "#597854"]}
+            glowColor="28 84 74"
+            glowRadius={28}
+            glowIntensity={0.55}
+            fillOpacity={0.22}
+          >
+            <div className="p-6 sm:p-8">
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                className="grid grid-cols-3 gap-1 bg-[var(--surface-secondary)] p-1 rounded-xl mb-6 text-sm font-medium"
+              >
+                {(["demo", "login", "register"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === tab}
+                    onClick={() => {
+                      setMode(tab);
+                      setError(null);
+                    }}
+                    className={`py-2 rounded-lg transition cursor-pointer ${
+                      mode === tab
+                        ? "bg-white text-[var(--text-primary)] shadow-sm font-semibold"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {tab === "demo" ? "Quick Demo" : tab === "login" ? "Sign In" : "Sign Up"}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {mode !== "demo" && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                        Password
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Minimum 8 characters"
+                        className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {mode !== "login" && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                          Diet
+                        </label>
+                        <select
+                          value={diet}
+                          onChange={(e) => setDiet(e.target.value as DietType)}
+                          className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2.5 text-sm bg-white text-[var(--text-primary)]"
+                        >
+                          {DIETS.map((d) => (
+                            <option key={d.value} value={d.value}>
+                              {d.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                          City
+                        </label>
+                        <select
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2.5 text-sm bg-white text-[var(--text-primary)]"
+                        >
+                          {CITIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                        Default Budget (₹, optional)
+                      </label>
+                      <input
+                        type="number"
+                        min={50}
+                        max={20000}
+                        value={budget}
+                        onChange={(e) => setBudget(e.target.value)}
+                        className="tabular-price w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3.5 py-2 text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                        Allergens to Exclude
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ALLERGENS.map((a) => {
+                          const active = allergens.includes(a);
+                          return (
+                            <button
+                              key={a}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => toggleAllergen(a)}
+                              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
+                                active
+                                  ? "bg-[var(--brand-accent)]/25 border-[var(--brand-accent)] text-[var(--text-primary)]"
+                                  : "bg-[var(--surface-primary)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
+                              }`}
+                            >
+                              {a}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-[var(--status-error)]/10 border border-[var(--status-error)]/25 px-3 py-2 text-xs text-[var(--status-error)] flex items-start gap-2"
+                  >
+                    <BrandIcon name="error" size={16} className="shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <StarBorder
+                  type="submit"
+                  disabled={loading}
+                  color="#F5B585"
+                  trailColor="#B9CF9A"
+                  backgroundColor="#173D34"
+                  textColor="#FBF8F1"
+                  borderColor="rgba(23, 61, 52, 0.25)"
+                  radius={12}
+                  glow={0.55}
+                  className="w-full py-2.5 text-sm font-semibold"
+                >
+                  <BrandIcon name="assistant" size={16} />
+                  <span>
+                    {loading
+                      ? "Preparing your session..."
+                      : mode === "demo"
+                        ? "Start Ordering with Genie"
+                        : mode === "login"
+                          ? "Sign In"
+                          : "Create Account"}
+                  </span>
+                </StarBorder>
+              </form>
+
+              <p className="mt-4 text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
+                <BrandIcon name="success" size={16} className="text-[var(--status-success)] shrink-0" />
+                <span>Dietary, allergen, and order confirmation rules are enforced server-side.</span>
+              </p>
+            </div>
+          </BorderGlow>
         </div>
       </div>
     </div>
