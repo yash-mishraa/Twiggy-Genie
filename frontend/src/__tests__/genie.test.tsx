@@ -316,3 +316,31 @@ describe("RestaurantExplorer & Accessibility", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
+
+describe("Brand identity integration", () => {
+  it("renders brand logo in AuthGate and Genie thinking state in ChatWorkspace", () => {
+    render(<AuthGate onAuthenticated={vi.fn()} />);
+    const logo = screen.getByAltText("Twiggy Genie");
+    expect(logo).toHaveAttribute("src", "/brand/logos/twiggy-genie-logo.svg");
+
+    render(
+      <ChatWorkspace
+        messages={[
+          {
+            id: "a-think",
+            role: "assistant",
+            content: "",
+            timestamp: "12:00",
+          },
+        ]}
+        streaming={true}
+        error={null}
+        onSend={vi.fn()}
+        onStop={vi.fn()}
+        onAddDish={vi.fn()}
+        onConfirmOrder={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Genie is thinking...")).toBeInTheDocument();
+  });
+});

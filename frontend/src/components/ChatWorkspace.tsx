@@ -1,19 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  Loader2,
-  Send,
-  Sparkles,
-  Square,
-  Wrench,
-} from "lucide-react";
 import { ChatMessage } from "@/lib/types";
+import { BrandIcon } from "./BrandIcon";
 import { DishCard } from "./DishCard";
 import { OrderPreviewCard } from "./OrderPreviewCard";
 
@@ -92,35 +81,49 @@ export function ChatWorkspace({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
+    <div className="flex-1 flex flex-col min-h-0 bg-[var(--surface-primary)]">
       <div
         aria-live="polite"
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5"
       >
         {loadingHistory ? (
           <div className="max-w-3xl mx-auto space-y-4">
-            <div className="h-12 w-2/3 rounded-2xl bg-white border border-slate-200 animate-pulse" />
-            <div className="h-20 w-3/4 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            <div className="h-12 w-2/3 rounded-2xl bg-white border border-[var(--border-default)] animate-pulse" />
+            <div className="h-20 w-3/4 rounded-2xl bg-white border border-[var(--border-default)] animate-pulse" />
           </div>
         ) : messages.length === 0 ? (
-          <div className="max-w-2xl mx-auto pt-8 sm:pt-14 text-center space-y-6">
-            <div className="inline-flex h-14 w-14 rounded-2xl bg-orange-100 text-orange-600 items-center justify-center">
-              <Sparkles className="h-7 w-7" />
-            </div>
+          <div className="max-w-2xl mx-auto pt-6 sm:pt-10 text-center space-y-5">
+            <img
+              src="/brand/assistant/welcome.svg"
+              alt="Twiggy Genie assistant"
+              width={240}
+              height={160}
+              className="w-60 h-auto mx-auto"
+            />
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">What are you craving today?</h2>
-              <p className="text-sm text-slate-600 mt-1.5">
+              <h2 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)]">
+                What are you craving today?
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-lg mx-auto">
                 Tell Genie your budget, spice preference, or delivery time. Your dietary and
                 allergen guardrails are always protected.
               </p>
             </div>
+            <img
+              src="/brand/decor/table-divider.svg"
+              alt=""
+              aria-hidden="true"
+              width={200}
+              height={24}
+              className="w-40 h-auto mx-auto opacity-60"
+            />
             <div className="grid sm:grid-cols-3 gap-2.5 text-left">
               {SUGGESTED_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => onSend(prompt)}
-                  className="bg-white hover:border-orange-300 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 hover:text-slate-900 transition shadow-xs"
+                  className="bg-white hover:border-[var(--brand-primary)] border border-[var(--border-default)] rounded-xl p-3.5 text-xs text-[var(--text-primary)] transition shadow-xs"
                 >
                   {prompt}
                 </button>
@@ -139,160 +142,203 @@ export function ChatWorkspace({
                   Boolean(msg.preview) ||
                   Boolean(msg.orderPlaced)
               )
-              .map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
-              >
-                <div
-                  className={`max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-xs ${
-                    msg.role === "user"
-                      ? "bg-slate-900 text-white rounded-br-xs"
-                      : "bg-white text-slate-800 border border-slate-200 rounded-bl-xs"
-                  }`}
-                >
-                  {msg.toolTraces && msg.toolTraces.length > 0 && (
-                    <div className="mb-2.5 space-y-1.5">
-                      {msg.toolTraces.map((trace) => {
-                        const open = Boolean(expandedTraces[trace.id]);
-                        return (
-                          <div
-                            key={trace.id}
-                            className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600"
-                          >
+              .map((msg) => {
+                const isThinking = streaming && msg.role === "assistant" && !msg.content;
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
+                  >
+                    <div className="flex items-start gap-2.5 max-w-[92%] sm:max-w-[84%]">
+                      {msg.role === "assistant" && (
+                        <img
+                          src="/brand/assistant/avatar.svg"
+                          alt=""
+                          aria-hidden="true"
+                          width={32}
+                          height={32}
+                          className="h-8 w-8 rounded-full border border-[var(--border-default)] bg-white shrink-0 mt-0.5"
+                        />
+                      )}
+                      <div
+                        className={`rounded-2xl px-4 py-3 text-sm shadow-xs ${
+                          msg.role === "user"
+                            ? "bg-[var(--brand-primary)] text-[#FBF8F1] rounded-br-xs"
+                            : "bg-white text-[var(--text-primary)] border border-[var(--border-default)] rounded-bl-xs"
+                        }`}
+                      >
+                        {msg.toolTraces && msg.toolTraces.length > 0 && (
+                          <div className="mb-2.5 space-y-1.5">
+                            {msg.toolTraces.map((trace) => {
+                              const open = Boolean(expandedTraces[trace.id]);
+                              return (
+                                <div
+                                  key={trace.id}
+                                  className="rounded-xl bg-[var(--surface-primary)] border border-[var(--border-default)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedTraces((p) => ({ ...p, [trace.id]: !open }))
+                                    }
+                                    className="w-full flex items-center justify-between gap-2 text-left"
+                                  >
+                                    <span className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                                      <BrandIcon
+                                        name={trace.status === "running" ? "loading" : "sliders"}
+                                        size={16}
+                                        className={
+                                          trace.status === "running"
+                                            ? "animate-spin text-[var(--brand-primary)]"
+                                            : "text-[var(--brand-organic)]"
+                                        }
+                                      />
+                                      {trace.description}
+                                    </span>
+                                    <span className="text-[11px] font-medium shrink-0">
+                                      {open ? "Hide" : "Details"}
+                                    </span>
+                                  </button>
+                                  {open && trace.result && (
+                                    <pre className="mt-1.5 text-[11px] bg-white rounded-lg p-2 overflow-x-auto border border-[var(--border-default)] max-h-40">
+                                      {JSON.stringify(trace.result, null, 2)}
+                                    </pre>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {isThinking ? (
+                          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] py-0.5">
+                            <span className="inline-flex items-center gap-1" aria-hidden="true">
+                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                            </span>
+                            <span>Genie is thinking...</span>
+                          </div>
+                        ) : (
+                          <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+                        )}
+
+                        {msg.role === "assistant" && msg.content && (
+                          <div className="mt-2 pt-1.5 border-t border-[var(--border-default)]/60 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                            <span>{msg.timestamp}</span>
                             <button
                               type="button"
-                              onClick={() =>
-                                setExpandedTraces((p) => ({ ...p, [trace.id]: !open }))
-                              }
-                              className="w-full flex items-center justify-between gap-2 text-left"
+                              onClick={() => handleCopy(msg.id, msg.content)}
+                              className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
                             >
-                              <span className="flex items-center gap-1.5 font-medium">
-                                {trace.status === "running" ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-500" />
-                                ) : (
-                                  <Wrench className="h-3.5 w-3.5 text-slate-400" />
-                                )}
-                                {trace.description}
-                              </span>
-                              {open ? (
-                                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                              {copiedId === msg.id ? (
+                                <>
+                                  <BrandIcon
+                                    name="success"
+                                    size={16}
+                                    className="text-[var(--status-success)]"
+                                  />
+                                  Copied
+                                </>
                               ) : (
-                                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                                <>
+                                  <BrandIcon name="order" size={16} />
+                                  Copy
+                                </>
                               )}
                             </button>
-                            {open && trace.result && (
-                              <pre className="mt-1.5 text-[11px] bg-white rounded-lg p-2 overflow-x-auto border border-slate-100 max-h-40">
-                                {JSON.stringify(trace.result, null, 2)}
-                              </pre>
-                            )}
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="whitespace-pre-wrap leading-relaxed">
-                    {msg.content || (streaming && msg.role === "assistant" ? "..." : "")}
-                  </div>
-
-                  {msg.role === "assistant" && msg.content && (
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>{msg.timestamp}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="inline-flex items-center gap-1 hover:text-slate-700"
-                      >
-                        {copiedId === msg.id ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-600" />
-                            Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            Copy
-                          </>
                         )}
-                      </button>
-                    </div>
-                  )}
-                  {msg.role === "user" && (
-                    <div className="mt-1 text-[10px] text-slate-400 text-right">
-                      {msg.timestamp}
-                    </div>
-                  )}
-                </div>
-
-                {msg.dishes && msg.dishes.length > 0 && (
-                  <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
-                    {msg.dishes.slice(0, 4).map((dish) => (
-                      <DishCard
-                        key={dish.dish_id}
-                        dish={dish}
-                        onAdd={handleAdd}
-                        adding={addingDishId === dish.dish_id}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {msg.preview && !msg.orderPlaced && (
-                  <div className="mt-2.5 w-full max-w-md">
-                    <OrderPreviewCard
-                      preview={msg.preview}
-                      onConfirm={onConfirmOrder}
-                      disabled={
-                        pendingConfirmationId !== undefined &&
-                        pendingConfirmationId !== msg.preview.confirmation_id
-                      }
-                    />
-                  </div>
-                )}
-
-                {msg.orderPlaced && (
-                  <div className="mt-2.5 w-full max-w-md rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-2">
-                    <div className="flex items-center gap-2.5">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold">
-                          Order Placed ({msg.orderPlaced.status})
-                        </p>
-                        <p className="text-emerald-700">
-                          {msg.orderPlaced.restaurant_name} • ₹{msg.orderPlaced.total_amount} • ETA{" "}
-                          {msg.orderPlaced.eta_minutes} min
-                        </p>
+                        {msg.role === "user" && (
+                          <div className="mt-1 text-[10px] text-[#CAD7C8] text-right">
+                            {msg.timestamp}
+                          </div>
+                        )}
                       </div>
                     </div>
-                    {(onTrackOrder || onCancelOrder) && (
-                      <div className="flex items-center gap-2 pt-1">
-                        {onTrackOrder && (
-                          <button
-                            type="button"
-                            onClick={() => void onTrackOrder(msg.orderPlaced!.id)}
-                            className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-medium"
-                          >
-                            Refresh Status
-                          </button>
+
+                    {msg.dishes && msg.dishes.length > 0 && (
+                      <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
+                        {msg.dishes.slice(0, 4).map((dish) => (
+                          <DishCard
+                            key={dish.dish_id}
+                            dish={dish}
+                            onAdd={handleAdd}
+                            adding={addingDishId === dish.dish_id}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {msg.preview && !msg.orderPlaced && (
+                      <div className="mt-2.5 w-full max-w-md">
+                        <OrderPreviewCard
+                          preview={msg.preview}
+                          onConfirm={onConfirmOrder}
+                          disabled={
+                            pendingConfirmationId !== undefined &&
+                            pendingConfirmationId !== msg.preview.confirmation_id
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {msg.orderPlaced && (
+                      <div className="mt-2.5 w-full max-w-md rounded-xl bg-[var(--brand-secondary)]/30 border border-[var(--brand-organic)]/40 p-3.5 text-xs text-[var(--text-primary)] space-y-2">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src="/brand/illustrations/order-success.svg"
+                            alt=""
+                            width={60}
+                            height={40}
+                            className="w-14 h-auto shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold flex items-center gap-1.5">
+                              <BrandIcon
+                                name="success"
+                                size={16}
+                                className="text-[var(--status-success)] shrink-0"
+                              />
+                              Order Placed ({msg.orderPlaced.status})
+                            </p>
+                            <p className="tabular-price text-[var(--text-secondary)] mt-0.5">
+                              {msg.orderPlaced.restaurant_name} • ₹{msg.orderPlaced.total_amount} •
+                              ETA {msg.orderPlaced.eta_minutes} min
+                            </p>
+                          </div>
+                        </div>
+                        {(onTrackOrder || onCancelOrder) && (
+                          <div className="flex items-center gap-2 pt-1">
+                            {onTrackOrder && (
+                              <button
+                                type="button"
+                                onClick={() => void onTrackOrder(msg.orderPlaced!.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] font-medium"
+                              >
+                                <BrandIcon name="refresh" size={16} />
+                                Refresh Status
+                              </button>
+                            )}
+                            {onCancelOrder &&
+                              (msg.orderPlaced.status === "PLACED" ||
+                                msg.orderPlaced.status === "ACCEPTED") && (
+                                <button
+                                  type="button"
+                                  onClick={() => void onCancelOrder(msg.orderPlaced!.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[var(--status-error)]/30 text-[var(--status-error)] hover:bg-[#A03938]/10 font-medium"
+                                >
+                                  <BrandIcon name="cancel" size={16} />
+                                  Cancel Order
+                                </button>
+                              )}
+                          </div>
                         )}
-                        {onCancelOrder &&
-                          (msg.orderPlaced.status === "PLACED" ||
-                            msg.orderPlaced.status === "ACCEPTED") && (
-                            <button
-                              type="button"
-                              onClick={() => void onCancelOrder(msg.orderPlaced!.id)}
-                              className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium"
-                            >
-                              Cancel Order
-                            </button>
-                          )}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
-            ))}
+                );
+              })}
             <div ref={bottomRef} />
           </div>
         )}
@@ -301,14 +347,17 @@ export function ChatWorkspace({
       {error && (
         <div
           role="alert"
-          className="mx-4 sm:mx-6 mb-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-700 flex items-center justify-between gap-2"
+          className="mx-4 sm:mx-6 mb-2 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2 text-xs text-[var(--status-error)] flex items-center justify-between gap-2"
         >
-          <span>{error}</span>
+          <span className="inline-flex items-center gap-2">
+            <BrandIcon name="error" size={16} className="shrink-0" />
+            {error}
+          </span>
           {onRetry && !streaming && (
             <button
               type="button"
               onClick={onRetry}
-              className="font-semibold underline shrink-0 hover:text-rose-900"
+              className="font-semibold underline shrink-0"
             >
               Retry
             </button>
@@ -316,7 +365,7 @@ export function ChatWorkspace({
         </div>
       )}
 
-      <div className="p-3 sm:p-4 bg-white border-t border-slate-200">
+      <div className="p-3 sm:p-4 bg-white border-t border-[var(--border-default)]">
         <div className="max-w-3xl mx-auto flex items-end gap-2">
           <textarea
             rows={2}
@@ -324,16 +373,16 @@ export function ChatWorkspace({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Ask Genie to find dishes, update cart, or preview order..."
-            className="flex-1 resize-none rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 max-h-32"
+            className="flex-1 resize-none rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3.5 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)] max-h-32"
           />
           {streaming ? (
             <button
               type="button"
               onClick={onStop}
               aria-label="Stop generation"
-              className="rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 text-sm font-medium flex items-center gap-1.5"
+              className="min-h-[42px] rounded-xl bg-[var(--brand-primary)] hover:opacity-95 text-[var(--surface-primary)] px-4 py-2.5 text-sm font-medium flex items-center gap-1.5"
             >
-              <Square className="h-4 w-4 fill-current" />
+              <BrandIcon name="cancel" size={16} />
               Stop
             </button>
           ) : (
@@ -342,9 +391,9 @@ export function ChatWorkspace({
               disabled={!input.trim()}
               onClick={submit}
               aria-label="Send message"
-              className="rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-4 py-2.5 text-sm font-medium flex items-center gap-1.5 transition"
+              className="min-h-[42px] rounded-xl bg-[var(--brand-primary)] hover:opacity-95 disabled:opacity-40 text-[var(--surface-primary)] px-4 py-2.5 text-sm font-medium flex items-center gap-1.5 transition"
             >
-              <Send className="h-4 w-4" />
+              <BrandIcon name="chat" size={16} />
               Send
             </button>
           )}

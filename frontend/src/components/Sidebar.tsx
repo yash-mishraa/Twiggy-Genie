@@ -1,16 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  LogOut,
-  MessageSquare,
-  Plus,
-  SlidersHorizontal,
-  Trash2,
-  UtensilsCrossed,
-  X,
-} from "lucide-react";
 import { ConversationSummary, DietType, UserProfile } from "@/lib/types";
+import { BrandIcon } from "./BrandIcon";
 
 const ALLERGENS = ["peanut", "dairy", "gluten", "tree_nut", "soy", "egg", "shellfish"];
 
@@ -83,25 +75,23 @@ export function Sidebar({
   };
 
   return (
-    <aside className="h-full flex flex-col bg-slate-900 text-slate-100">
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-orange-500 text-white flex items-center justify-center">
-            <UtensilsCrossed className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="font-bold text-sm tracking-tight block">Twiggy Genie</span>
-            <span className="text-[11px] text-slate-400">Food Ordering AI</span>
-          </div>
-        </div>
+    <aside className="h-full flex flex-col bg-[#173D34] text-[#FBF8F1]">
+      <div className="p-4 border-b border-[#57736A]/45 flex items-center justify-between gap-2">
+        <img
+          src="/brand/logos/twiggy-genie-logo-dark.svg"
+          alt="Twiggy Genie"
+          width={164}
+          height={36}
+          className="h-9 w-auto"
+        />
         {onCloseMobile && (
           <button
             type="button"
             onClick={onCloseMobile}
             aria-label="Close sidebar"
-            className="lg:hidden p-1 text-slate-400 hover:text-white"
+            className="lg:hidden p-1 text-[#CAD7C8] hover:text-[#FBF8F1]"
           >
-            <X className="h-5 w-5" />
+            <BrandIcon name="cancel" size={20} />
           </button>
         )}
       </div>
@@ -110,19 +100,19 @@ export function Sidebar({
         <button
           type="button"
           onClick={onNewConversation}
-          className="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium text-sm py-2.5 px-3 transition flex items-center justify-center gap-2"
+          className="w-full min-h-[42px] rounded-xl bg-[#F5B585] hover:bg-[#F5B585]/90 text-[#173D34] font-semibold text-sm py-2.5 px-3 transition flex items-center justify-center gap-2"
         >
-          <Plus className="h-4 w-4" />
+          <BrandIcon name="plus" size={16} />
           New Order Chat
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 py-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#CAD7C8] px-2 py-1">
           Conversations
         </p>
         {conversations.length === 0 ? (
-          <p className="text-xs text-slate-500 px-2 py-2">No previous chats yet.</p>
+          <p className="text-xs text-[#CAD7C8]/80 px-2 py-2">No previous chats yet.</p>
         ) : (
           conversations.map((conv) => {
             const active = conv.id === activeConversationId;
@@ -131,12 +121,12 @@ export function Sidebar({
                 key={conv.id}
                 className={`group flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition cursor-pointer ${
                   active
-                    ? "bg-slate-800 text-white font-medium"
-                    : "text-slate-300 hover:bg-slate-800/60"
+                    ? "bg-[#1D3B33] text-[#FBF8F1] font-medium border border-[#57736A]/50"
+                    : "text-[#CAD7C8] hover:bg-[#1D3B33]/70 hover:text-[#FBF8F1]"
                 }`}
                 onClick={() => onSelectConversation(conv.id)}
               >
-                <MessageSquare className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <BrandIcon name="chat" size={16} className="shrink-0 opacity-75" />
                 <span className="truncate flex-1">{conv.title}</span>
                 <button
                   type="button"
@@ -145,9 +135,9 @@ export function Sidebar({
                     e.stopPropagation();
                     onDeleteConversation(conv.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 transition"
+                  className="opacity-0 group-hover:opacity-100 text-[#CAD7C8] hover:text-[#FFA8A2] transition"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <BrandIcon name="cancel" size={16} />
                 </button>
               </div>
             );
@@ -155,32 +145,32 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="p-3 border-t border-slate-800 space-y-2">
+      <div className="p-3 border-t border-[#57736A]/45 space-y-2">
         {profile && (
           <button
             type="button"
             onClick={openEditor}
-            className="w-full rounded-xl bg-slate-800 hover:bg-slate-700 px-3 py-2 text-left transition flex items-center justify-between"
+            className="w-full rounded-xl bg-[#1D3B33] hover:bg-[#1D3B33]/80 border border-[#57736A]/40 px-3 py-2 text-left transition flex items-center justify-between"
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium text-white uppercase">{profile.diet}</p>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-xs font-semibold text-[#FBF8F1] uppercase">{profile.diet}</p>
+              <p className="tabular-price text-[11px] text-[#CAD7C8] truncate">
                 {profile.allergens.length > 0
                   ? `No ${profile.allergens.join(", ")}`
                   : "No allergens"}{" "}
                 {profile.default_budget != null ? `• ₹${profile.default_budget}` : ""}
               </p>
             </div>
-            <SlidersHorizontal className="h-4 w-4 text-slate-400 shrink-0" />
+            <BrandIcon name="sliders" size={16} className="text-[#B9CF9A] shrink-0" />
           </button>
         )}
 
         <button
           type="button"
           onClick={onLogout}
-          className="w-full rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
+          className="w-full rounded-xl px-3 py-2 text-xs text-[#CAD7C8] hover:bg-[#1D3B33] hover:text-[#FBF8F1] transition flex items-center gap-2"
         >
-          <LogOut className="h-4 w-4" />
+          <BrandIcon name="settings" size={16} />
           Sign Out
         </button>
       </div>
@@ -190,32 +180,34 @@ export function Sidebar({
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-dialog-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#122D27]/65 flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleSave}
-            className="bg-white text-slate-900 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl"
+            className="bg-white text-[var(--text-primary)] rounded-2xl border border-[var(--border-default)] max-w-sm w-full p-5 space-y-4 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h3 id="profile-dialog-title" className="font-bold text-base">
+              <h3 id="profile-dialog-title" className="font-display text-lg">
                 Dietary Preferences
               </h3>
               <button
                 type="button"
                 aria-label="Close preferences"
                 onClick={() => setEditingProfile(false)}
-                className="text-slate-400 hover:text-slate-700 p-1"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1"
               >
-                <X className="h-5 w-5" />
+                <BrandIcon name="cancel" size={20} />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Diet</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                Diet
+              </label>
               <select
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as DietType)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
+                className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm bg-white"
               >
                 <option value="veg">Vegetarian</option>
                 <option value="jain">Jain</option>
@@ -225,7 +217,7 @@ export function Sidebar({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                 Default Budget (₹)
               </label>
               <input
@@ -233,12 +225,14 @@ export function Sidebar({
                 min={0}
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="tabular-price w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">Allergens</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
+                Allergens
+              </label>
               <div className="flex flex-wrap gap-1.5">
                 {ALLERGENS.map((item) => {
                   const active = allergens.includes(item);
@@ -253,8 +247,8 @@ export function Sidebar({
                       }
                       className={`px-2.5 py-1 rounded-full text-xs border ${
                         active
-                          ? "bg-orange-50 border-orange-300 text-orange-700 font-medium"
-                          : "bg-slate-50 border-slate-200 text-slate-600"
+                          ? "bg-[var(--brand-accent)]/35 border-[var(--brand-accent)] text-[var(--text-primary)] font-semibold"
+                          : "bg-[var(--surface-primary)] border-[var(--border-default)] text-[var(--text-secondary)]"
                       }`}
                     >
                       {item}
@@ -267,7 +261,7 @@ export function Sidebar({
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 text-sm"
+              className="w-full min-h-[42px] rounded-xl bg-[var(--brand-primary)] hover:opacity-95 text-[var(--surface-primary)] font-semibold py-2 text-sm"
             >
               {saving ? "Saving..." : "Save Preferences"}
             </button>

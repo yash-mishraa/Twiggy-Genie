@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, ShieldCheck, UtensilsCrossed } from "lucide-react";
 import { createEvalToken, loginUser, registerUser } from "@/lib/api";
 import { DietType } from "@/lib/types";
+import { BrandIcon } from "./BrandIcon";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["peanut", "dairy", "gluten", "tree_nut", "soy", "egg", "shellfish"];
@@ -65,19 +65,44 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
-            <UtensilsCrossed className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Twiggy Genie</h1>
-            <p className="text-xs text-slate-500">AI-powered conversational food ordering</p>
-          </div>
+    <div className="relative min-h-screen bg-[var(--surface-primary)] flex items-center justify-center p-4 overflow-hidden">
+      <img
+        src="/brand/decor/plate-rings.svg"
+        alt=""
+        aria-hidden="true"
+        width={260}
+        height={160}
+        className="pointer-events-none select-none fixed -bottom-8 -right-8 w-80 h-auto opacity-30"
+      />
+      <img
+        src="/brand/decor/leaf-study.svg"
+        alt=""
+        aria-hidden="true"
+        width={260}
+        height={160}
+        className="pointer-events-none select-none fixed -top-6 -left-10 w-72 h-auto opacity-25"
+      />
+
+      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-sm border border-[var(--border-default)] p-6 sm:p-8">
+        <div className="mb-6">
+          <img
+            src="/brand/logos/twiggy-genie-logo.svg"
+            alt="Twiggy Genie"
+            width={182}
+            height={40}
+            className="h-10 w-auto"
+          />
+          <h1 className="sr-only">Twiggy Genie</h1>
+          <p className="text-xs text-[var(--text-secondary)] mt-2">
+            AI-powered conversational food ordering
+          </p>
         </div>
 
-        <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-6 text-sm font-medium">
+        <div
+          role="tablist"
+          aria-label="Authentication mode"
+          className="grid grid-cols-3 gap-1 bg-[var(--surface-secondary)] p-1 rounded-xl mb-6 text-sm font-medium"
+        >
           {(["demo", "login", "register"] as const).map((tab) => (
             <button
               key={tab}
@@ -90,8 +115,8 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
               }}
               className={`py-2 min-h-[40px] rounded-lg capitalize transition ${
                 mode === tab
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-[var(--text-primary)] shadow-xs font-semibold"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               {tab === "demo" ? "Quick Demo" : tab === "login" ? "Sign In" : "Sign Up"}
@@ -103,18 +128,22 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           {mode !== "demo" && (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                  Email
+                </label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
+                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                  Password
+                </label>
                 <input
                   type="password"
                   required
@@ -122,7 +151,7 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)]/40 px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                 />
               </div>
             </>
@@ -132,11 +161,13 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Diet</label>
+                  <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                    Diet
+                  </label>
                   <select
                     value={diet}
                     onChange={(e) => setDiet(e.target.value as DietType)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                   >
                     {DIETS.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -146,11 +177,13 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">City</label>
+                  <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                    City
+                  </label>
                   <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                   >
                     {CITIES.map((c) => (
                       <option key={c} value={c}>
@@ -162,7 +195,7 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                   Default Budget (₹, optional)
                 </label>
                 <input
@@ -171,12 +204,12 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                   max={100000}
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="tabular-price w-full rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                   Allergens to Exclude
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -189,8 +222,8 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                         onClick={() => toggleAllergen(item)}
                         className={`px-2.5 py-1 rounded-full text-xs font-medium border transition ${
                           active
-                            ? "bg-orange-50 border-orange-300 text-orange-700"
-                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                            ? "bg-[var(--brand-accent)]/35 border-[var(--brand-accent)] text-[var(--text-primary)] font-semibold"
+                            : "bg-[var(--surface-primary)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
                         }`}
                       >
                         {item}
@@ -205,18 +238,19 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           {error && (
             <div
               role="alert"
-              className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700"
+              className="rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3 py-2 text-xs text-[var(--status-error)] flex items-center gap-2"
             >
-              {error}
+              <BrandIcon name="error" size={16} className="shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[44px] rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2 shadow-xs"
+            className="w-full min-h-[44px] rounded-xl bg-[var(--brand-primary)] hover:opacity-95 disabled:opacity-60 text-[var(--surface-primary)] font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2 shadow-xs"
           >
-            <Sparkles className="h-4 w-4" />
+            <BrandIcon name="assistant" size={16} />
             {loading
               ? "Connecting..."
               : mode === "demo"
@@ -227,8 +261,8 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
-          <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+        <div className="mt-5 pt-4 border-t border-[var(--border-default)] flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <BrandIcon name="confirm" size={16} className="text-[var(--status-success)] shrink-0" />
           <span>Dietary, allergen, and order confirmation rules are enforced server-side.</span>
         </div>
       </div>

@@ -1,0 +1,30 @@
+:root {
+  --brand-primary: #173D34;
+  --brand-secondary: #B9CF9A;
+  --brand-accent: #F5B585;
+  --brand-organic: #597854;
+  --surface-primary: #FBF8F1;
+  --surface-secondary: #F1EDE2;
+  --text-primary: #173D34;
+  --text-secondary: #53645A;
+  --border-default: #DEDCD1;
+  --status-success: #29613D;
+  --status-warning: #82521C;
+  --status-error: #A03938;
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+[data-theme='dark'] {
+  --brand-primary: #B9CF9A;
+  --brand-secondary: #B9CF9A;
+  --brand-accent: #F5B585;
+  --brand-organic: #A8C69E;
+  --surface-primary: #122D27;
+  --surface-secondary: #1D3B33;
+  --text-primary: #FBF8F1;
+  --text-secondary: #CAD7C8;
+  --border-default: #57736A;
+  --status-success: #A6E2AE;
+  --status-warning: #F7C18C;
+  --status-error: #FFA8A2;
+}

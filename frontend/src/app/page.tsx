@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Menu, MessageSquare, ShoppingBag, Store } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
+import { BrandIcon } from "@/components/BrandIcon";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { RestaurantExplorer } from "@/components/RestaurantExplorer";
@@ -439,7 +439,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="h-screen flex overflow-hidden bg-slate-50">
+    <div className="h-screen flex overflow-hidden bg-[var(--surface-primary)]">
       <div className="hidden lg:block w-68 shrink-0">
         <Sidebar
           conversations={conversations}
@@ -481,32 +481,40 @@ export default function HomePage() {
       )}
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+        <header className="h-14 bg-white border-b border-[var(--border-default)] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label="Open menu"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 min-h-[40px] min-w-[40px] flex items-center justify-center"
+              className="lg:hidden p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
-              <Menu className="h-5 w-5" />
+              <BrandIcon name="menu" size={20} />
             </button>
-            <h1 className="font-bold text-slate-900 text-sm sm:text-base whitespace-nowrap">
+            <img
+              src="/brand/logos/twiggy-genie-symbol.svg"
+              alt=""
+              aria-hidden="true"
+              width={28}
+              height={28}
+              className="h-7 w-7 lg:hidden"
+            />
+            <h1 className="hidden sm:block font-display text-[var(--text-primary)] text-base sm:text-lg whitespace-nowrap">
               Twiggy Genie
             </h1>
           </div>
 
-          <nav aria-label="Workspace mode" className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-medium shrink-0">
+          <nav aria-label="Workspace mode" className="flex items-center gap-1 bg-[var(--surface-secondary)] p-1 rounded-xl text-xs font-medium shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab("chat")}
               className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
                 activeTab === "chat"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-[var(--text-primary)] shadow-xs font-semibold"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+              <BrandIcon name="chat" size={16} className="shrink-0" />
               <span>Chat</span>
             </button>
             <button
@@ -514,11 +522,11 @@ export default function HomePage() {
               onClick={() => setActiveTab("explore")}
               className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
                 activeTab === "explore"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-[var(--text-primary)] shadow-xs font-semibold"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <Store className="h-3.5 w-3.5 shrink-0" />
+              <BrandIcon name="compass" size={16} className="shrink-0" />
               <span>Explore</span>
             </button>
           </nav>
@@ -527,11 +535,11 @@ export default function HomePage() {
             type="button"
             aria-label="Open cart"
             onClick={() => setMobileCartOpen(true)}
-            className="lg:hidden relative p-2 rounded-lg text-slate-700 hover:bg-slate-100 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="lg:hidden relative p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] min-h-[40px] min-w-[40px] flex items-center justify-center"
           >
-            <ShoppingBag className="h-5 w-5" />
+            <BrandIcon name="cart" size={20} />
             {cart && cart.items.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="tabular-price absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-[var(--brand-accent)] text-[var(--brand-primary)] text-[10px] font-bold flex items-center justify-center">
                 {cart.items.reduce((acc, i) => acc + i.quantity, 0)}
               </span>
             )}

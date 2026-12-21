@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Clock, MapPin, RefreshCw, Search, Star, Store } from "lucide-react";
 import { fetchRestaurantMenu, fetchRestaurants } from "@/lib/api";
 import { Dish, DishSummary, Restaurant } from "@/lib/types";
+import { BrandIcon } from "./BrandIcon";
 import { DishCard } from "./DishCard";
 
 const CITIES = ["", "Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -104,43 +104,43 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
     }));
 
     return (
-      <section className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50">
+      <section className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--surface-primary)]">
         <div className="max-w-4xl mx-auto space-y-5">
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[44px]"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to restaurants
+            ← Back to restaurants
           </button>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-start justify-between gap-4">
+          <div className="bg-white rounded-2xl border border-[var(--border-default)] p-5 shadow-xs flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-bold text-slate-900">{selected.name}</h2>
+                <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                  {selected.name}
+                </h2>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                     selected.is_open
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-600"
+                      ? "bg-[var(--brand-secondary)]/50 text-[var(--brand-primary)]"
+                      : "bg-[var(--surface-secondary)] text-[var(--text-secondary)]"
                   }`}
                 >
                   {selected.is_open ? "Open" : "Closed"}
                 </span>
               </div>
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="text-sm text-[var(--text-secondary)] mt-1">
                 {selected.cuisine} • {selected.city} • {"₹".repeat(selected.price_band)}
               </p>
-              <p className="text-xs text-slate-500 mt-2">{selected.description}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-2">{selected.description}</p>
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-full font-medium">
-                <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                {selected.rating.toFixed(1)}
+            <div className="flex items-center gap-2.5 text-xs text-[var(--text-primary)]">
+              <span className="inline-flex items-center gap-1 bg-[var(--surface-secondary)] px-2.5 py-1 rounded-full font-medium">
+                ★ {selected.rating.toFixed(1)}
               </span>
-              <span className="inline-flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-full">
-                <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <span className="inline-flex items-center gap-1 bg-[var(--surface-secondary)] px-2.5 py-1 rounded-full">
+                <BrandIcon name="menu" size={16} />
                 {selected.open_hours}
               </span>
             </div>
@@ -151,7 +151,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-44 rounded-xl bg-white border border-slate-200 animate-pulse"
+                  className="h-44 rounded-xl bg-white border border-[var(--border-default)] animate-pulse"
                 />
               ))}
             </div>
@@ -173,12 +173,12 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
   }
 
   return (
-    <section className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50">
+    <section className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--surface-primary)]">
       <div className="max-w-5xl mx-auto space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Explore Restaurants</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-display text-xl text-[var(--text-primary)]">Explore Restaurants</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
               Showing {restaurants.length} of {total} restaurants
             </p>
           </div>
@@ -187,7 +187,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
               aria-label="Filter by city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 min-h-[40px]"
+              className="rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-xs text-[var(--text-primary)] min-h-[40px]"
             >
               <option value="">All cities</option>
               {CITIES.filter(Boolean).map((c) => (
@@ -198,23 +198,27 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
             </select>
 
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <BrandIcon
+                name="search"
+                size={16}
+                className="text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2"
+              />
               <input
                 type="search"
                 aria-label="Filter by cuisine"
                 value={cuisine}
                 onChange={(e) => setCuisine(e.target.value)}
                 placeholder="Cuisine (e.g. South Indian)"
-                className="rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-800 min-h-[40px] w-48"
+                className="rounded-xl border border-[var(--border-default)] bg-white pl-9 pr-3 py-2 text-xs text-[var(--text-primary)] min-h-[40px] w-48"
               />
             </div>
 
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-xl px-3 py-2 min-h-[40px] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-primary)] bg-white border border-[var(--border-default)] rounded-xl px-3 py-2 min-h-[40px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={openOnly}
                 onChange={(e) => setOpenOnly(e.target.checked)}
-                className="rounded border-slate-300 text-orange-500"
+                className="rounded border-[var(--border-default)] text-[var(--brand-primary)]"
               />
               Open now
             </label>
@@ -224,15 +228,18 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
         {error && (
           <div
             role="alert"
-            className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700 flex items-center justify-between gap-3"
+            className="rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-4 py-3 text-xs text-[var(--status-error)] flex items-center justify-between gap-3"
           >
-            <span>{error}</span>
+            <span className="inline-flex items-center gap-2">
+              <BrandIcon name="error" size={16} className="shrink-0" />
+              {error}
+            </span>
             <button
               type="button"
               onClick={() => void loadRestaurants()}
               className="inline-flex items-center gap-1 font-semibold underline shrink-0"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <BrandIcon name="refresh" size={16} />
               Retry
             </button>
           </div>
@@ -243,15 +250,25 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-36 rounded-2xl bg-white border border-slate-200 animate-pulse"
+                className="h-36 rounded-2xl bg-white border border-[var(--border-default)] animate-pulse"
               />
             ))}
           </div>
         ) : restaurants.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            <Store className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p className="text-sm font-medium text-slate-700">No restaurants match your filters</p>
-            <p className="text-xs mt-1">Try clearing the cuisine search or switching cities.</p>
+          <div className="bg-white rounded-2xl border border-[var(--border-default)] p-10 text-center">
+            <img
+              src="/brand/illustrations/no-results.svg"
+              alt=""
+              width={210}
+              height={140}
+              className="w-52 h-auto mx-auto mb-3"
+            />
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              No restaurants match your filters
+            </p>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              Try clearing the cuisine search or switching cities.
+            </p>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -260,34 +277,35 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
                 key={r.id}
                 type="button"
                 onClick={() => void openMenu(r)}
-                className="text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-orange-300 transition flex flex-col justify-between gap-3"
+                className="text-left bg-white rounded-2xl border border-[var(--border-default)] p-4 shadow-xs hover:border-[var(--brand-primary)] transition flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-sm text-slate-900 leading-snug">{r.name}</h3>
+                    <h3 className="font-semibold text-sm text-[var(--text-primary)] leading-snug">
+                      {r.name}
+                    </h3>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
                         r.is_open
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-[var(--brand-secondary)]/50 text-[var(--brand-primary)]"
+                          : "bg-[var(--surface-secondary)] text-[var(--text-secondary)]"
                       }`}
                     >
                       {r.is_open ? "Open" : "Closed"}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
                     {r.cuisine} • {"₹".repeat(r.price_band)}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-default)]/60">
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    <BrandIcon name="location" size={16} />
                     {r.city}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium">
-                    <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                    {r.rating.toFixed(1)}
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+                    ★ {r.rating.toFixed(1)}
                   </span>
                 </div>
               </button>

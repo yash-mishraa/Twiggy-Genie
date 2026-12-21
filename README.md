@@ -181,3 +181,10 @@ GitHub Actions CI (`.github/workflows/ci.yml`) runs:
 ### 10. Production Operations & Deployment Readiness
 
 See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the complete production configuration reference, database pooling, backup/restore, Docker builds (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.prod.yml`), `/health` & `/ready` probes, LLM smoke test (`uv run python -m app.agent.smoke`), and rate-limiting constraints.
+
+### 11. Brand Identity & Design System
+
+The Twiggy Genie brand kit (`twiggy-genie-brand-kit/`) is integrated into the Next.js frontend:
+- **Assets**: `frontend/public/brand/` (`logos/`, `assistant/`, `icons/`, `illustrations/`, `decor/`, `social/`, `app/`), plus App Router icons (`favicon.ico`, `icon.svg`, `apple-icon.png`) and `frontend/src/app/manifest.ts`.
+- **Tokens & Fonts**: `frontend/src/app/tokens.css` (Deep Juniper `#173D34`, Soft Sage `#B9CF9A`, Apricot `#F5B585`, Garden Leaf `#597854`, Oat Milk `#FBF8F1`, Parchment `#F1EDE2`), `Fraunces` (display/headings) and `Inter` (UI + tabular prices) via `next/font/google`.
+- **UI Icons & States**: `BrandIcon` (`frontend/src/components/BrandIcon.tsx`) and `assistant/` + `illustrations/` states across auth, chat, explorer, cart, preview, and order placement.
