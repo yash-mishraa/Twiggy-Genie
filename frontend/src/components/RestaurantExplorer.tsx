@@ -11,10 +11,11 @@ const CITIES = ["", "Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pun
 
 interface RestaurantExplorerProps {
   onAddDish: (dishId: string) => Promise<void>;
+  defaultCity?: string;
 }
 
-export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
-  const [city, setCity] = useState("");
+export function RestaurantExplorer({ onAddDish, defaultCity = "" }: RestaurantExplorerProps) {
+  const [city, setCity] = useState(defaultCity);
   const [cuisine, setCuisine] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -148,7 +149,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
           </div>
 
           {menuLoading ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -157,7 +158,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
               ))}
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {asSummaries.map((dish) => (
                 <DishCard
                   key={dish.dish_id}

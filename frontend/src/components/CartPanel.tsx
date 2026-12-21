@@ -207,8 +207,23 @@ export function CartPanel({
               <BrandIcon name="delivery" size={16} />
               Estimated Delivery
             </span>
-            <span className="font-medium text-[var(--text-primary)]">
-              {cart.eta_minutes !== null ? `${cart.eta_minutes} min` : "Calculating..."}
+            <span
+              className={`font-medium ${
+                cart.eta_minutes !== null && cart.eta_minutes > 180
+                  ? "text-[var(--status-warning)]"
+                  : "text-[var(--text-primary)]"
+              }`}
+              title={
+                cart.eta_minutes !== null && cart.eta_minutes > 180
+                  ? "Restaurant is in a different city than your delivery address"
+                  : undefined
+              }
+            >
+              {cart.eta_minutes !== null
+                ? cart.eta_minutes > 180
+                  ? `${cart.eta_minutes} min (cross-city)`
+                  : `${cart.eta_minutes} min`
+                : "Calculating..."}
             </span>
           </div>
 

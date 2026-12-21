@@ -856,7 +856,14 @@ export default function HomePage() {
         )}
 
         {activeTab === "explore" ? (
-          <RestaurantExplorer onAddDish={handleAddDish} />
+          <RestaurantExplorer
+            onAddDish={handleAddDish}
+            defaultCity={
+              addresses.find((a) => a.id === selectedAddressId)?.city ??
+              addresses.find((a) => a.is_default)?.city ??
+              ""
+            }
+          />
         ) : activeTab === "group" ? (
           <GroupOrderPanel
             token={token}
