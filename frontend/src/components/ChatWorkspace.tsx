@@ -57,10 +57,14 @@ export function ChatWorkspace({
   const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
   const voiceAbortedRef = useRef(false);
   const spokenIdsRef = useRef<Set<string>>(new Set());
+  const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages, streaming]);
 
   useEffect(() => {
@@ -243,6 +247,7 @@ export function ChatWorkspace({
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[var(--surface-primary)]">
       <div
+        ref={scrollRef}
         aria-live="polite"
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5"
       >

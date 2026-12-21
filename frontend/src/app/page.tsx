@@ -755,6 +755,7 @@ export default function HomePage() {
       sparkSize={10}
       sparkRadius={22}
       duration={400}
+      style={{ height: "100vh", overflow: "hidden" }}
     >
     <div className="h-screen flex overflow-hidden bg-[var(--surface-primary)]">
       <div
