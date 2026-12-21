@@ -8,7 +8,7 @@ dev: db-up db-migrate db-seed
 	wait
 
 test: validate-data backend-test backend-lint
-	cd frontend && npm test && npm run lint && npx tsc --noEmit && npm run build
+	cd frontend && npm test && npm run lint && npx next typegen && npx tsc --noEmit && npm run build
 
 db-up:
 	docker compose up -d postgres
