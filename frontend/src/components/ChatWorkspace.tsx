@@ -62,7 +62,10 @@ export function ChatWorkspace({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) {
+    if (!el) return;
+    if (typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
       el.scrollTop = el.scrollHeight;
     }
   }, [messages, streaming]);
@@ -326,8 +329,11 @@ export function ChatWorkspace({
                   Boolean(msg.preview) ||
                   Boolean(msg.orderPlaced)
               )
-              .map((msg) => {
-                const isThinking = streaming && msg.role === "assistant" && !msg.content;
+              .map((msg, idx, visibleMsgs) => {
+                const isLastMsg = idx === visibleMsgs.length - 1;
+                const isThinking = streaming && msg.role === "assistant" && !msg.content && isLastMsg;
+                const isStreamingText =
+                  streaming && msg.role === "assistant" && Boolean(msg.content) && isLastMsg;
                 return (
                   <div
                     key={msg.id}
@@ -341,7 +347,11 @@ export function ChatWorkspace({
                           aria-hidden="true"
                           width={32}
                           height={32}
-                          className="h-8 w-8 rounded-full border border-[var(--border-default)] bg-white shrink-0 mt-0.5"
+                          className={`h-8 w-8 rounded-full border bg-white shrink-0 mt-0.5 transition-all ${
+                            isThinking || isStreamingText
+                              ? "border-[var(--brand-accent)] ring-2 ring-[var(--brand-accent)]/45 animate-pulse"
+                              : "border-[var(--border-default)]"
+                          }`}
                         />
                       )}
                       <div
@@ -395,16 +405,37 @@ export function ChatWorkspace({
                         )}
 
                         {isThinking ? (
-                          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] py-0.5">
-                            <span className="inline-flex items-center gap-1" aria-hidden="true">
-                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
-                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
-                              <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
-                            </span>
-                            <span>Genie is thinking...</span>
+                          <div className="space-y-2.5 py-0.5 min-w-[200px]">
+                            <div className="flex items-center gap-2.5 text-xs">
+                              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                                <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                                <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                                <span className="genie-dot h-2 w-2 rounded-full bg-[var(--brand-primary)]" />
+                              </span>
+                              <ShinyText
+                                text="Genie is thinking..."
+                                color="#53645A"
+                                shineColor="#173D34"
+                                speed={1.6}
+                                shineWidth={50}
+                                className="font-medium"
+                              />
+                            </div>
+                            <div className="space-y-1.5" aria-hidden="true">
+                              <div className="h-2 w-44 rounded-full bg-[var(--surface-secondary)] animate-pulse" />
+                              <div className="h-2 w-32 rounded-full bg-[var(--surface-secondary)] animate-pulse" />
+                            </div>
                           </div>
                         ) : (
-                          <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+                          <div className="whitespace-pre-wrap leading-relaxed">
+                            {msg.content}
+                            {isStreamingText && (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block w-2 h-2 ml-1.5 rounded-full bg-[var(--brand-accent)] animate-pulse align-middle"
+                              />
+                            )}
+                          </div>
                         )}
 
                         {msg.role === "assistant" && msg.content && (
