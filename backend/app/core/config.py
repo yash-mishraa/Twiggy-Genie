@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     # OpenAI-compatible LLM configuration
     llm_api_key: str = ""
     llm_base_url: str = "https://openrouter.ai/api/v1"
-    llm_model: str = "google/gemini-2.0-flash-001"
+    llm_model: str = "google/gemini-2.5-flash-lite"
     llm_timeout_seconds: float = 45.0
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

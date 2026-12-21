@@ -79,13 +79,15 @@ class OpenAICompatibleProvider:
                 tool_acc: dict[int, dict[str, str]] = {}
                 finish_reason: str | None = None
                 try:
-                    stream = await client.chat.completions.create(  # type: ignore[call-overload]
-                        model=self.model,
-                        messages=messages,
-                        tools=tools,
-                        tool_choice="auto",
-                        stream=True,
-                    )
+                    create_kwargs: dict[str, Any] = {
+                        "model": self.model,
+                        "messages": messages,
+                        "stream": True,
+                    }
+                    if tools:
+                        create_kwargs["tools"] = tools
+                        create_kwargs["tool_choice"] = "auto"
+                    stream = await client.chat.completions.create(**create_kwargs)
                     async for chunk in stream:
                         if not chunk.choices:
                             continue

@@ -108,6 +108,7 @@ def search_dishes(
     min_restaurant_rating: float | None = None,
     min_dish_rating: float | None = None,
     max_price: int | None = None,
+    min_spice_level: int | None = None,
     max_spice_level: int | None = None,
     exclude_allergens: list[str] | None = None,
     max_eta_minutes: int | None = None,
@@ -133,6 +134,8 @@ def search_dishes(
         stmt = stmt.where(Dish.rating >= min_dish_rating)
     if max_price is not None:
         stmt = stmt.where(Dish.price <= max_price)
+    if min_spice_level is not None:
+        stmt = stmt.where(Dish.spice_level >= min_spice_level)
     if max_spice_level is not None:
         stmt = stmt.where(Dish.spice_level <= max_spice_level)
     if veg_type is not None:
