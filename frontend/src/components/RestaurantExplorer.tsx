@@ -247,7 +247,7 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
         )}
 
         {loading ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
@@ -277,46 +277,58 @@ export function RestaurantExplorer({ onAddDish }: RestaurantExplorerProps) {
             distance={18}
             duration={0.4}
             stagger={0.04}
-            className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
           >
-            {restaurants.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => void openMenu(r)}
-                className="text-left bg-white rounded-2xl border border-[var(--border-default)] p-4 shadow-xs hover:border-[var(--brand-primary)] transition flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-sm text-[var(--text-primary)] leading-snug">
-                      {r.name}
-                    </h3>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-                        r.is_open
-                          ? "bg-[var(--brand-secondary)]/50 text-[var(--brand-primary)]"
-                          : "bg-[var(--surface-secondary)] text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {r.is_open ? "Open" : "Closed"}
+            {restaurants.map((r) => {
+              const avgForTwo = r.price_band * 300;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => void openMenu(r)}
+                  className="group text-left bg-white rounded-2xl border border-[var(--border-default)] p-5 shadow-xs hover:border-[var(--brand-primary)] hover:shadow-sm transition flex flex-col justify-between gap-4 cursor-pointer"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-semibold text-base text-[var(--text-primary)] leading-snug">
+                        {r.name}
+                      </h3>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-secondary)] text-[var(--text-primary)]">
+                          ★ {r.rating.toFixed(1)}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            r.is_open
+                              ? "bg-[var(--brand-secondary)]/50 text-[var(--brand-primary)]"
+                              : "bg-[var(--surface-secondary)] text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {r.is_open ? "Open" : "Closed"}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
+                      <span>{r.cuisine}</span>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-1">
+                        <BrandIcon name="location" size={16} />
+                        {r.city}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-3 border-t border-[var(--border-default)]/60">
+                    <span className="tabular-price font-medium text-[var(--text-primary)]">
+                      ~₹{avgForTwo} for two
+                    </span>
+                    <span className="font-semibold text-[var(--brand-primary)] group-hover:translate-x-0.5 transition-transform">
+                      View Menu →
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1">
-                    {r.cuisine} • {"₹".repeat(r.price_band)}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-default)]/60">
-                  <span className="inline-flex items-center gap-1">
-                    <BrandIcon name="location" size={16} />
-                    {r.city}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
-                    ★ {r.rating.toFixed(1)}
-                  </span>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </AnimatedContent>
         )}
       </div>
