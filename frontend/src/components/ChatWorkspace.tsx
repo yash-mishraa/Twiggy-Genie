@@ -486,7 +486,7 @@ export function ChatWorkspace({
                     </div>
 
                     {msg.restaurants && msg.restaurants.length > 0 && (
-                      <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
+                      <div className="mt-2.5 w-full sm:pl-[42px] grid sm:grid-cols-2 gap-2.5">
                         {msg.restaurants.slice(0, 8).map((r) => (
                           <button
                             key={r.restaurant_id}
@@ -534,7 +534,7 @@ export function ChatWorkspace({
                     )}
 
                     {msg.dishes && msg.dishes.length > 0 && (
-                      <div className="mt-2.5 w-full grid sm:grid-cols-2 gap-2.5">
+                      <div className="mt-2.5 w-full sm:pl-[42px] grid sm:grid-cols-2 gap-2.5">
                         {msg.dishes.slice(0, 12).map((dish) => (
                           <DishCard
                             key={dish.dish_id}
@@ -547,20 +547,23 @@ export function ChatWorkspace({
                     )}
 
                     {msg.preview && !msg.orderPlaced && (
-                      <div className="mt-2.5 w-full max-w-md">
-                        <OrderPreviewCard
-                          preview={msg.preview}
-                          onConfirm={onConfirmOrder}
-                          disabled={
-                            pendingConfirmationId !== undefined &&
-                            pendingConfirmationId !== msg.preview.confirmation_id
-                          }
-                        />
+                      <div className="mt-2.5 w-full sm:pl-[42px]">
+                        <div className="max-w-lg">
+                          <OrderPreviewCard
+                            preview={msg.preview}
+                            onConfirm={onConfirmOrder}
+                            disabled={
+                              pendingConfirmationId !== undefined &&
+                              pendingConfirmationId !== msg.preview.confirmation_id
+                            }
+                          />
+                        </div>
                       </div>
                     )}
 
                     {msg.orderPlaced && (
-                      <div className="mt-2.5 w-full max-w-md rounded-xl bg-[var(--brand-secondary)]/30 border border-[var(--brand-organic)]/40 p-3.5 text-xs text-[var(--text-primary)] space-y-2">
+                      <div className="mt-2.5 w-full sm:pl-[42px]">
+                        <div className="max-w-lg rounded-2xl bg-[var(--brand-secondary)]/30 border border-[var(--brand-organic)]/40 p-4 text-xs text-[var(--text-primary)] space-y-2">
                         <div className="flex items-center gap-3">
                           <img
                             src="/brand/illustrations/order-success.svg"
@@ -610,6 +613,7 @@ export function ChatWorkspace({
                               )}
                           </div>
                         )}
+                      </div>
                       </div>
                     )}
                   </div>
