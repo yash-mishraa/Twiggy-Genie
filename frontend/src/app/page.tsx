@@ -294,7 +294,11 @@ export default function HomePage() {
               prev.map((m) => (m.id === assistantId ? { ...m, preview } : m))
             );
           } else if (frame.event === "order_placed") {
-            const order = frame.data as unknown as Order;
+            const raw = frame.data as Record<string, unknown>;
+            const order = {
+              ...(raw as unknown as Order),
+              id: String(raw.id ?? raw.order_id ?? ""),
+            };
             setPendingPreview(null);
             void fetchCart(token).then(setCart).catch(() => undefined);
             setMessages((prev) =>

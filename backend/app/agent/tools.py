@@ -409,6 +409,7 @@ def execute_agent_tool(
                 high_value_acknowledged=is_high_value,
             )
             return {
+                "id": str(order.id),
                 "order_id": str(order.id),
                 "restaurant_id": order.restaurant_id,
                 "restaurant_name": order.restaurant_name,
