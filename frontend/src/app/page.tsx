@@ -8,6 +8,7 @@ import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { RestaurantExplorer } from "@/components/RestaurantExplorer";
 import { Sidebar } from "@/components/Sidebar";
 import {
+  AuthError,
   addCartItem,
   cancelOrderApi,
   clearCart,
@@ -118,7 +119,7 @@ export default function HomePage() {
     void loadWorkspace(newToken);
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     if (token) {
       void logoutUser(token);
     }
@@ -130,7 +131,19 @@ export default function HomePage() {
     setMessages([]);
     setActiveConvId(null);
     setPendingPreview(null);
-  };
+    setError(null);
+  }, [token]);
+
+  const handleActionError = useCallback(
+    (err: unknown, fallback: string) => {
+      if (err instanceof AuthError) {
+        handleLogout();
+        return;
+      }
+      setError(err instanceof Error ? err.message : fallback);
+    },
+    [handleLogout]
+  );
 
   const handleSelectConversation = async (id: string) => {
     if (!token) return;
@@ -159,7 +172,7 @@ export default function HomePage() {
           }))
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load conversation");
+      handleActionError(err, "Could not load conversation");
     } finally {
       setLoadingHistory(false);
     }
@@ -167,11 +180,16 @@ export default function HomePage() {
 
   const handleDeleteConversation = async (id: string) => {
     if (!token) return;
-    await deleteConversation(token, id);
-    setConversations((prev) => prev.filter((c) => c.id !== id));
-    if (activeConvId === id) {
-      setActiveConvId(null);
-      setMessages([]);
+    setError(null);
+    try {
+      await deleteConversation(token, id);
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (activeConvId === id) {
+        setActiveConvId(null);
+        setMessages([]);
+      }
+    } catch (err) {
+      handleActionError(err, "Could not delete conversation");
     }
   };
 
@@ -278,7 +296,7 @@ export default function HomePage() {
       setConversations(convs);
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "Streaming failed");
+        handleActionError(err, "Streaming failed");
       }
     } finally {
       setStreaming(false);
@@ -295,13 +313,22 @@ export default function HomePage() {
       setCart(updated);
       setPendingPreview(null);
     } catch (err) {
+      if (err instanceof AuthError) {
+        handleLogout();
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Failed to add item";
       if (msg.includes("replace_cart=true")) {
         if (window.confirm(`${msg}\n\nReplace your current cart with this restaurant?`)) {
-          const replaced = await addCartItem(token, dishId, 1, true);
-          setCart(replaced);
-          setPendingPreview(null);
-          return;
+          try {
+            const replaced = await addCartItem(token, dishId, 1, true);
+            setCart(replaced);
+            setPendingPreview(null);
+            return;
+          } catch (replaceErr) {
+            handleActionError(replaceErr, "Failed to replace cart");
+            return;
+          }
         }
       }
       setError(msg);
@@ -318,7 +345,7 @@ export default function HomePage() {
       setCart(await updateCartItem(token, itemId, qty));
       setPendingPreview(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update quantity");
+      handleActionError(err, "Could not update quantity");
     } finally {
       setCartBusy(false);
     }
@@ -327,9 +354,12 @@ export default function HomePage() {
   const handleRemoveItem = async (itemId: string) => {
     if (!token) return;
     setCartBusy(true);
+    setError(null);
     try {
       setCart(await removeCartItem(token, itemId));
       setPendingPreview(null);
+    } catch (err) {
+      handleActionError(err, "Could not remove item");
     } finally {
       setCartBusy(false);
     }
@@ -338,9 +368,12 @@ export default function HomePage() {
   const handleClearCart = async () => {
     if (!token) return;
     setCartBusy(true);
+    setError(null);
     try {
       setCart(await clearCart(token));
       setPendingPreview(null);
+    } catch (err) {
+      handleActionError(err, "Could not clear cart");
     } finally {
       setCartBusy(false);
     }
@@ -366,7 +399,7 @@ export default function HomePage() {
       ]);
       setMobileCartOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not preview order");
+      handleActionError(err, "Could not preview order");
     } finally {
       setCartBusy(false);
     }
@@ -390,7 +423,7 @@ export default function HomePage() {
         },
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Order confirmation failed");
+      handleActionError(err, "Order confirmation failed");
     }
   };
 
@@ -405,7 +438,7 @@ export default function HomePage() {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not refresh order status");
+      handleActionError(err, "Could not refresh order status");
     }
   };
 
@@ -420,7 +453,7 @@ export default function HomePage() {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel order");
+      handleActionError(err, "Could not cancel order");
     }
   };
   const handleUpdateProfile = async (payload: {
@@ -429,9 +462,15 @@ export default function HomePage() {
     default_budget: number | null;
   }) => {
     if (!token) return;
-    const updated = await updateProfile(token, payload);
-    setProfile(updated);
-    setPendingPreview(null);
+    setError(null);
+    try {
+      const updated = await updateProfile(token, payload);
+      setProfile(updated);
+      setPendingPreview(null);
+    } catch (err) {
+      handleActionError(err, "Could not update preferences");
+      throw err;
+    }
   };
 
   if (!token) {
@@ -545,6 +584,22 @@ export default function HomePage() {
             )}
           </button>
         </header>
+
+        {error && activeTab === "explore" && (
+          <div
+            role="alert"
+            className="mx-4 mt-3 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2 text-xs text-[var(--status-error)] flex items-center justify-between gap-2"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="font-semibold underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {activeTab === "explore" ? (
           <RestaurantExplorer onAddDish={handleAddDish} />

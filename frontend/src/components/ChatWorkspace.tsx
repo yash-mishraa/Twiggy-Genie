@@ -66,9 +66,13 @@ export function ChatWorkspace({
   };
 
   const handleCopy = async (id: string, text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
+    try {
+      await navigator.clipboard?.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // ignore clipboard permission errors
+    }
   };
 
   const handleAdd = async (dishId: string) => {

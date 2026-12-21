@@ -33,6 +33,13 @@ async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
   }
 }
 
+export class AuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -46,6 +53,9 @@ async function handleJson<T>(res: Response): Promise<T> {
       }
     } catch {
       // keep default message
+    }
+    if (res.status === 401) {
+      throw new AuthError(message);
     }
     throw new Error(message);
   }

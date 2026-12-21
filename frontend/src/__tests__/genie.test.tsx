@@ -7,7 +7,7 @@ import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { OrderPreviewCard } from "@/components/OrderPreviewCard";
 import { RestaurantExplorer } from "@/components/RestaurantExplorer";
 import { Sidebar } from "@/components/Sidebar";
-import { createEvalToken, logoutUser } from "@/lib/api";
+import { AuthError, createEvalToken, fetchCart, logoutUser } from "@/lib/api";
 import { parseSSEBuffer } from "@/lib/sse";
 
 describe("parseSSEBuffer", () => {
@@ -342,5 +342,19 @@ describe("Brand identity integration", () => {
       />
     );
     expect(screen.getByText("Genie is thinking...")).toBeInTheDocument();
+  });
+
+  it("throws AuthError on 401 so revoked tokens trigger clean session reset", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ detail: "Invalid or revoked bearer token" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+    );
+    await expect(fetchCart("revoked-token")).rejects.toBeInstanceOf(AuthError);
+    vi.unstubAllGlobals();
   });
 });

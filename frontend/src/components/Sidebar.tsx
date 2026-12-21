@@ -40,6 +40,7 @@ export function Sidebar({
     profile?.default_budget != null ? String(profile.default_budget) : ""
   );
   const [saving, setSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!editingProfile) return;
@@ -56,12 +57,14 @@ export function Sidebar({
       setAllergens(profile.allergens);
       setBudget(profile.default_budget != null ? String(profile.default_budget) : "");
     }
+    setProfileError(null);
     setEditingProfile(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setProfileError(null);
     try {
       await onUpdateProfile({
         diet,
@@ -69,6 +72,8 @@ export function Sidebar({
         default_budget: budget.trim() ? Number(budget) : null,
       });
       setEditingProfile(false);
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Could not save preferences");
     } finally {
       setSaving(false);
     }
@@ -257,6 +262,12 @@ export function Sidebar({
                 })}
               </div>
             </div>
+
+            {profileError && (
+              <p role="alert" className="text-xs text-[var(--status-error)]">
+                {profileError}
+              </p>
+            )}
 
             <button
               type="submit"
