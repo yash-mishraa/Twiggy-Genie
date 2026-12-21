@@ -80,7 +80,49 @@ curl -s -X POST http://localhost:8000/api/cart/items \
   -d '{"dish_id":"D0001","quantity":1}'
 ```
 
-### 6. Frontend Setup
+### 6. MCP Server & External Clients (`/mcp`)
+
+The authenticated Streamable HTTP MCP server is mounted at `http://localhost:8000/mcp` using the official MCP Python SDK (`mcp==1.30.0`).
+
+- **Authentication**: Every `/mcp` request requires `Authorization: Bearer <TOKEN>` (same token returned by `POST /api/eval/token`).
+- **Required Tools (8)**:
+  1. `search_restaurants`
+  2. `get_menu`
+  3. `add_to_cart`
+  4. `view_cart`
+  5. `preview_order`
+  6. `place_order`
+  7. `track_order`
+  8. `cancel_order`
+
+**MCP Inspector:**
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+- Transport Type: `Streamable HTTP`
+- URL: `http://localhost:8000/mcp`
+- Header: `Authorization: Bearer <TOKEN>`
+
+**Cursor / Claude Desktop (Streamable HTTP config):**
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "type": "streamable-http",
+      "url": "http://localhost:8000/mcp",
+      "headers": {
+        "Authorization": "Bearer <TOKEN>"
+      }
+    }
+  }
+}
+```
+
+**Confirmation Security**: `preview_order` computes a deterministic SHA-256 `cart_snapshot_hash` and persists a 5-minute single-use `confirmation_id` in PostgreSQL. Any cart or profile change invalidates outstanding confirmations, orders over ₹2,000 require `high_value_acknowledged=true`, and `place_order` consumes the confirmation atomically under `SELECT ... FOR UPDATE`.
+
+### 7. Frontend Setup
 
 ```bash
 cd frontend && npm install

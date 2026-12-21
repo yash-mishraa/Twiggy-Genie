@@ -116,10 +116,45 @@ class CartOut(BaseModel):
     requires_high_value_confirmation: bool
 
 
-class OrderCreateRequest(BaseModel):
-    """Minimal order creation request for M2 lifecycle verification."""
+class OrderPreviewRequest(BaseModel):
+    """Request to preview the current cart and generate a single-use confirmation ID."""
 
     address_id: uuid.UUID | None = None
+    order_budget: int | None = Field(default=None, ge=0, le=100_000)
+
+
+class OrderPreviewItemOut(BaseModel):
+    """Authoritative preview line item."""
+
+    dish_id: str
+    dish_name: str
+    unit_price: int
+    quantity: int
+    line_total: int
+
+
+class OrderPreviewOut(BaseModel):
+    """Order preview response with backend-owned confirmation ID."""
+
+    confirmation_id: uuid.UUID
+    expires_at: datetime
+    restaurant_id: str
+    restaurant_name: str
+    items: list[OrderPreviewItemOut]
+    total_amount: int
+    eta_minutes: int
+    delivery_address_snapshot: dict[str, Any]
+    diet_checked: str
+    allergens_checked: list[str]
+    requires_high_value_confirmation: bool
+    high_value_threshold_inr: int
+
+
+class OrderConfirmRequest(BaseModel):
+    """Confirm and place an order using a valid confirmation ID."""
+
+    confirmation_id: uuid.UUID
+    high_value_acknowledged: bool = False
 
 
 class OrderItemOut(BaseModel):

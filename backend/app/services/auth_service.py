@@ -19,6 +19,7 @@ from app.schemas.auth import (
     ProfileUpdateRequest,
     RegisterRequest,
 )
+from app.services.confirmation_service import invalidate_user_confirmations
 
 
 def _issue_token(db: Session, user: User) -> str:
@@ -168,6 +169,7 @@ def update_profile(db: Session, user: User, payload: ProfileUpdateRequest) -> Us
         user.profile.allergens = payload.allergens
     if payload.default_budget is not None:
         user.profile.default_budget = payload.default_budget
+    invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(user.profile)
     return user.profile

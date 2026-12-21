@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
-from fastapi import HTTPException, status
-
+from app.commerce.errors import CommerceError
 from app.core.constants import HIGH_VALUE_ORDER_THRESHOLD_INR
 from app.models.catalog import Dish, Restaurant
 
@@ -32,9 +31,9 @@ def is_dish_diet_eligible(diet: str, veg_type: str, jain_friendly: bool) -> bool
 def check_diet_eligibility(diet: str, dish: Dish) -> None:
     """Reject a dish if it violates the authenticated user's dietary profile."""
     if not is_dish_diet_eligible(diet, dish.veg_type, dish.jain_friendly):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Dish {dish.id} ({dish.name}) is not eligible for diet '{diet}'",
+        raise CommerceError(
+            "DIET_RESTRICTION",
+            f"Dish {dish.id} ({dish.name}) is not eligible for diet '{diet}'",
         )
 
 
@@ -46,21 +45,18 @@ def check_allergen_safety(user_allergens: list[str], dish: Dish) -> None:
     dish_set = {a.strip().lower() for a in dish.allergens}
     overlap = sorted(user_set & dish_set)
     if overlap:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=(
-                f"Dish {dish.id} ({dish.name}) contains restricted allergen(s): "
-                f"{', '.join(overlap)}"
-            ),
+        raise CommerceError(
+            "ALLERGEN_RESTRICTION",
+            f"Dish {dish.id} ({dish.name}) contains restricted allergen(s): {', '.join(overlap)}",
         )
 
 
 def check_restaurant_open(restaurant: Restaurant) -> None:
     """Reject operations against closed restaurants."""
     if not restaurant.is_open:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Restaurant {restaurant.id} ({restaurant.name}) is currently closed",
+        raise CommerceError(
+            "RESTAURANT_CLOSED",
+            f"Restaurant {restaurant.id} ({restaurant.name}) is currently closed",
         )
 
 
@@ -88,13 +84,13 @@ def enforce_budget(
     """Enforce budget constraints without silently truncating cart contents."""
     result = evaluate_budget(total_amount, default_budget, order_budget)
     if not result.within_order_budget:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Total ₹{total_amount} exceeds order budget of ₹{order_budget}",
+        raise CommerceError(
+            "BUDGET_EXCEEDED",
+            f"Total ₹{total_amount} exceeds order budget of ₹{order_budget}",
         )
     if not result.within_default_budget:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Total ₹{total_amount} exceeds your default budget of ₹{default_budget}",
+        raise CommerceError(
+            "BUDGET_EXCEEDED",
+            f"Total ₹{total_amount} exceeds your default budget of ₹{default_budget}",
         )
     return result

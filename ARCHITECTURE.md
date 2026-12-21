@@ -76,7 +76,8 @@ Normalized PostgreSQL schema managed via SQLAlchemy 2.x and Alembic:
 
 ## D. Order Confirmation
 
-Order placement uses a backend-owned, short-lived, single-use confirmation mechanism:
+- **Backend-owned confirmation**: Confirmation IDs are generated and stored exclusively in PostgreSQL (`order_confirmations`) by `ConfirmationService`, never by an LLM. An LLM cannot manufacture a valid `confirmation_id` or reuse an expired, invalidated, or already-consumed one because `place_order` locks the row with `SELECT ... FOR UPDATE` and verifies ownership, `used_at IS NULL`, `invalidated_at IS NULL`, `expires_at > NOW()`, and exact `cart_snapshot_hash` parity.
+- **MCP Server (`/mcp`)**: Implemented with `FastMCP` (`mcp==1.30.0`) over Streamable HTTP and mounted on FastAPI with `session_manager.run()` managed in FastAPI's `lifespan`. `TwiggyTokenVerifier` validates the `Authorization: Bearer <token>` header against `auth_tokens` on every MCP HTTP request and resolves the authoritative `User` and `UserProfile` per request.
 
 1. Calling the order preview endpoint/tool computes the cart total, validates all guardrails, computes a deterministic `cart_snapshot_hash` (covering `restaurant_id`, sorted `(dish_id, quantity, unit_price)`, and `address_id`), and creates an `order_confirmations` row with a short TTL (e.g., 5 minutes).
 2. The returned `confirmation_id` is bound to `user_id` and `cart_snapshot_hash`.

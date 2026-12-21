@@ -27,6 +27,7 @@ EARTH_RADIUS_KM: float = 6371.0
 
 # High-value order confirmation threshold (INR) enforced in M3.
 HIGH_VALUE_ORDER_THRESHOLD_INR: int = 2000
+CONFIRMATION_TTL_MINUTES: int = 5
 
 # Order lifecycle states and allowed transitions.
 ORDER_STATUS_PLACED = "PLACED"

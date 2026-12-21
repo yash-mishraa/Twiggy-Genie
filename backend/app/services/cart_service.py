@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.commerce.errors import CommerceError
 from app.commerce.eta import calculate_eta_minutes
 from app.commerce.guardrails import (
     check_allergen_safety,
@@ -16,6 +17,7 @@ from app.models.cart import Cart, CartItem
 from app.models.catalog import Dish, Restaurant
 from app.models.user import Address, User
 from app.schemas.commerce import CartItemOut, CartOut
+from app.services.confirmation_service import invalidate_user_confirmations
 
 
 def _get_or_create_cart(db: Session, user: User) -> Cart:
@@ -141,12 +143,13 @@ def add_cart_item(
     cart = _get_or_create_cart(db, user)
     if cart.restaurant_id is not None and cart.restaurant_id != restaurant.id and cart.items:
         if not replace_cart:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
+            raise CommerceError(
+                "CART_RESTAURANT_CONFLICT",
+                (
                     f"Cart already contains items from restaurant {cart.restaurant_id}. "
                     "Clear cart or pass replace_cart=true to switch restaurants."
                 ),
+                status_code=status.HTTP_409_CONFLICT,
             )
         db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
         cart.items.clear()
@@ -163,6 +166,7 @@ def add_cart_item(
     db.flush()
     projected = _serialize_cart(db, user, cart)
     enforce_budget(projected.total_amount, user.profile.default_budget)
+    invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(cart)
     return _serialize_cart(db, user, cart)
@@ -188,6 +192,7 @@ def update_cart_item(db: Session, user: User, item_id: uuid.UUID, quantity: int)
     db.flush()
     projected = _serialize_cart(db, user, cart)
     enforce_budget(projected.total_amount, user.profile.default_budget)
+    invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(cart)
     return _serialize_cart(db, user, cart)
@@ -206,6 +211,7 @@ def delete_cart_item(db: Session, user: User, item_id: uuid.UUID) -> CartOut:
     cart.items.remove(item)
     if not cart.items:
         cart.restaurant_id = None
+    invalidate_user_confirmations(db, user.id)
     db.commit()
     return _serialize_cart(db, user, cart)
 
@@ -216,5 +222,6 @@ def clear_cart(db: Session, user: User) -> CartOut:
     db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
     cart.items.clear()
     cart.restaurant_id = None
+    invalidate_user_confirmations(db, user.id)
     db.commit()
     return _serialize_cart(db, user, cart)

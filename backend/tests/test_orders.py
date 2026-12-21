@@ -26,7 +26,15 @@ def _setup_cart_order(client: TestClient) -> tuple[dict[str, str], str]:
         .status_code
         == 200
     )
-    order_resp = client.post("/api/orders", headers=headers)
+    preview_resp = client.post("/api/orders/preview", headers=headers)
+    assert preview_resp.status_code == 200
+    confirmation_id = preview_resp.json()["confirmation_id"]
+
+    order_resp = client.post(
+        "/api/orders/confirm",
+        json={"confirmation_id": confirmation_id},
+        headers=headers,
+    )
     assert order_resp.status_code == 201
     assert order_resp.json()["status"] == ORDER_STATUS_PLACED
     return headers, str(order_resp.json()["id"])
