@@ -721,8 +721,12 @@ export default function HomePage() {
             setActiveConvId(null);
             setMessages([]);
             setError(null);
+            setActiveTab("chat");
           }}
-          onSelectConversation={handleSelectConversation}
+          onSelectConversation={(id) => {
+            setActiveTab("chat");
+            void handleSelectConversation(id);
+          }}
           onDeleteConversation={handleDeleteConversation}
           onUpdateProfile={handleUpdateProfile}
           onCreateAddress={handleCreateAddress}
@@ -750,9 +754,15 @@ export default function HomePage() {
               onNewConversation={() => {
                 setActiveConvId(null);
                 setMessages([]);
+                setError(null);
+                setActiveTab("chat");
                 setMobileSidebarOpen(false);
               }}
-              onSelectConversation={handleSelectConversation}
+              onSelectConversation={(id) => {
+                setActiveTab("chat");
+                setMobileSidebarOpen(false);
+                void handleSelectConversation(id);
+              }}
               onDeleteConversation={handleDeleteConversation}
               onUpdateProfile={handleUpdateProfile}
               onCreateAddress={handleCreateAddress}
