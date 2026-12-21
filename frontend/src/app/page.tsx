@@ -901,16 +901,34 @@ export default function HomePage() {
         {error && activeTab === "explore" && (
           <div
             role="alert"
-            className="mx-4 mt-3 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2 text-xs text-[var(--status-error)] flex items-center justify-between gap-2"
+            className="mx-4 mt-3 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2.5 text-xs text-[var(--status-error)] flex flex-wrap items-center justify-between gap-2"
           >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="font-semibold underline shrink-0"
-            >
-              Dismiss
-            </button>
+            <div>
+              <span>{error}</span>
+              {/budget/i.test(error) && (
+                <span className="block text-[11px] text-[var(--text-secondary)] mt-0.5">
+                  You capped your default budget. Change your preference to add this item.
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {/budget/i.test(error) && (
+                <button
+                  type="button"
+                  onClick={() => setOpenSettingsTab("diet")}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--brand-primary)] text-white font-semibold hover:opacity-95 transition cursor-pointer"
+                >
+                  Change Budget
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="font-semibold underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
@@ -957,6 +975,7 @@ export default function HomePage() {
             pendingConfirmationId={pendingPreview?.confirmation_id ?? null}
             onTrackOrder={handleTrackOrder}
             onCancelOrder={handleCancelOrder}
+            onOpenBudgetSettings={() => setOpenSettingsTab("diet")}
           />
         )}
       </main>

@@ -28,6 +28,7 @@ interface ChatWorkspaceProps {
   pendingConfirmationId?: string | null;
   onTrackOrder?: (orderId: string) => Promise<void>;
   onCancelOrder?: (orderId: string) => Promise<void>;
+  onOpenBudgetSettings?: () => void;
 }
 
 export function ChatWorkspace({
@@ -43,6 +44,7 @@ export function ChatWorkspace({
   pendingConfirmationId,
   onTrackOrder,
   onCancelOrder,
+  onOpenBudgetSettings,
 }: ChatWorkspaceProps) {
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -524,21 +526,39 @@ export function ChatWorkspace({
       {error && (
         <div
           role="alert"
-          className="mx-4 sm:mx-6 mb-2 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2 text-xs text-[var(--status-error)] flex items-center justify-between gap-2"
+          className="mx-4 sm:mx-6 mb-2 rounded-xl bg-[#A03938]/10 border border-[var(--status-error)]/30 px-3.5 py-2.5 text-xs text-[var(--status-error)] flex flex-wrap items-center justify-between gap-2"
         >
-          <span className="inline-flex items-center gap-2">
-            <BrandIcon name="error" size={16} className="shrink-0" />
-            {error}
-          </span>
-          {onRetry && !streaming && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="font-semibold underline shrink-0"
-            >
-              Retry
-            </button>
-          )}
+          <div className="inline-flex items-start gap-2">
+            <BrandIcon name="error" size={16} className="shrink-0 mt-0.5" />
+            <div>
+              <span>{error}</span>
+              {/budget/i.test(error) && (
+                <span className="block text-[11px] text-[var(--text-secondary)] mt-0.5">
+                  You capped your default budget. Change your preference to add this item.
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {/budget/i.test(error) && onOpenBudgetSettings && (
+              <button
+                type="button"
+                onClick={onOpenBudgetSettings}
+                className="px-2.5 py-1 rounded-lg bg-[var(--brand-primary)] text-white font-semibold hover:opacity-95 transition cursor-pointer"
+              >
+                Change Budget
+              </button>
+            )}
+            {onRetry && !streaming && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="font-semibold underline cursor-pointer"
+              >
+                Retry
+              </button>
+            )}
+          </div>
         </div>
       )}
 
