@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.models.catalog import Dish, Restaurant
 
-DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+_HERE = Path(__file__).resolve()
+DEFAULT_DATA_DIR = next(
+    (p / "data" for p in (_HERE.parents[2], _HERE.parents[3]) if (p / "data").is_dir()),
+    _HERE.parents[3] / "data",
+)
 
 
 @dataclass(frozen=True)

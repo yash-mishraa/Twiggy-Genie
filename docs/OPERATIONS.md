@@ -56,7 +56,7 @@ cd backend && uv run python -m app.agent.smoke
 ## 5. Production Docker Builds
 
 ```bash
-docker build -t twiggy-genie-backend:prod ./backend
+docker build -f backend/Dockerfile -t twiggy-genie-backend:prod .
 docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t twiggy-genie-frontend:prod ./frontend
 ```
 

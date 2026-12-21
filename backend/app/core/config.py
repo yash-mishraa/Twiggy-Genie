@@ -65,6 +65,15 @@ class Settings(BaseSettings):
         return not self.is_production
 
     @model_validator(mode="after")
+    def _normalize_database_url(self) -> "Settings":
+        # Managed Postgres providers (Render, Railway, Neon, Heroku) often emit postgres:// or postgresql://.
+        if self.database_url.startswith("postgres://"):
+            self.database_url = "postgresql+psycopg://" + self.database_url[len("postgres://") :]
+        elif self.database_url.startswith("postgresql://"):
+            self.database_url = "postgresql+psycopg://" + self.database_url[len("postgresql://") :]
+        return self
+
+    @model_validator(mode="after")
     def _validate_production_settings(self) -> "Settings":
         if self.environment != "production":
             return self
