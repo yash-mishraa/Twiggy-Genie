@@ -20,7 +20,7 @@ from app.services.cart_service import (
 from app.services.catalog_service import get_restaurant, get_restaurant_menu, search_dishes
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
 from app.services.order_service import cancel_order as cancel_user_order
-from app.services.order_service import get_order, simulate_due_orders
+from app.services.order_service import get_order
 
 AGENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -429,7 +429,6 @@ def execute_agent_tool(
             }
 
         if name == "track_order":
-            simulate_due_orders(db, step_seconds=30)
             order = get_order(db, user, uuid.UUID(str(args["order_id"])))
             return {
                 "order_id": str(order.id),

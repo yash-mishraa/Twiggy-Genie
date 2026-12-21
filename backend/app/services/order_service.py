@@ -18,6 +18,7 @@ from app.core.constants import (
 )
 from app.models.order import Order
 from app.models.user import User
+from app.services.order_events import order_event_bus
 
 _NEXT_SIMULATED_STATUS: dict[str, str] = {
     ORDER_STATUS_PLACED: ORDER_STATUS_ACCEPTED,
@@ -74,6 +75,7 @@ def transition_order_status(
     order.status_updated_at = now or datetime.now(UTC)
     db.commit()
     db.refresh(order)
+    order_event_bus.publish_order_status(order)
     return order
 
 
@@ -99,18 +101,22 @@ def simulate_due_orders(
     current_time = now or datetime.now(UTC)
     cutoff = current_time - timedelta(seconds=step_seconds)
     due_orders = db.scalars(
-        select(Order).where(
+        select(Order)
+        .where(
             Order.status.in_(list(_NEXT_SIMULATED_STATUS.keys())),
             Order.status_updated_at <= cutoff,
         )
+        .with_for_update(skip_locked=True)
     ).all()
-    advanced = 0
+    advanced_orders: list[Order] = []
     for order in due_orders:
         next_status = _NEXT_SIMULATED_STATUS.get(order.status)
         if next_status is not None:
             order.status = next_status
             order.status_updated_at = current_time
-            advanced += 1
-    if advanced:
+            advanced_orders.append(order)
+    if advanced_orders:
         db.commit()
-    return advanced
+        for order in advanced_orders:
+            order_event_bus.publish_order_status(order)
+    return len(advanced_orders)

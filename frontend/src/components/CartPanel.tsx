@@ -1,12 +1,16 @@
 "use client";
 
-import { Cart, OrderPreview, UserProfile } from "@/lib/types";
+import { Address, Cart, OrderPreview, UserProfile } from "@/lib/types";
 import { BrandIcon } from "./BrandIcon";
 
 interface CartPanelProps {
   cart: Cart | null;
   profile: UserProfile | null;
   pendingPreview: OrderPreview | null;
+  addresses?: Address[];
+  selectedAddressId?: string | null;
+  onSelectAddress?: (addressId: string) => void;
+  onManageAddresses?: () => void;
   onUpdateQuantity: (itemId: string, quantity: number) => void;
   onRemoveItem: (itemId: string) => void;
   onClearCart: () => void;
@@ -19,6 +23,10 @@ export function CartPanel({
   cart,
   profile,
   pendingPreview,
+  addresses,
+  selectedAddressId,
+  onSelectAddress,
+  onManageAddresses,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
@@ -27,6 +35,11 @@ export function CartPanel({
   onCloseMobile,
 }: CartPanelProps) {
   const hasItems = Boolean(cart && cart.items.length > 0);
+  const savedAddresses = addresses ?? [];
+  const activeAddress =
+    savedAddresses.find((a) => a.id === selectedAddressId) ??
+    savedAddresses.find((a) => a.is_default) ??
+    null;
 
   return (
     <aside className="h-full flex flex-col bg-white border-l border-[var(--border-default)]">
@@ -66,6 +79,44 @@ export function CartPanel({
             Guardrails: <strong className="uppercase text-[var(--text-primary)]">{profile.diet}</strong>
             {profile.allergens.length > 0 && ` • No ${profile.allergens.join(", ")}`}
           </span>
+        </div>
+      )}
+
+      {addresses !== undefined && (
+        <div className="px-4 py-2.5 bg-[var(--surface-primary)]/60 border-b border-[var(--border-default)] text-xs space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+              <BrandIcon name="location" size={16} className="shrink-0" />
+              Delivery Address
+            </span>
+            {onManageAddresses && (
+              <button
+                type="button"
+                onClick={onManageAddresses}
+                className="text-[11px] font-semibold text-[var(--brand-primary)] underline"
+              >
+                Manage
+              </button>
+            )}
+          </div>
+          {savedAddresses.length > 0 ? (
+            <select
+              aria-label="Delivery address"
+              value={activeAddress?.id ?? ""}
+              onChange={(e) => onSelectAddress?.(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-default)] bg-white px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+            >
+              {savedAddresses.map((addr) => (
+                <option key={addr.id} value={addr.id}>
+                  {addr.label} ({addr.city}){addr.is_default ? " — Default" : ""}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="text-[11px] text-[var(--status-warning)]">
+              No saved address — using city-center fallback until you add one.
+            </p>
+          )}
         </div>
       )}
 

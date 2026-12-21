@@ -12,6 +12,10 @@ from app.commerce.errors import CommerceError
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.user import User
 from app.services.cart_service import get_cart
+from app.services.preference_service import (
+    format_preference_context,
+    get_or_create_preference_memory,
+)
 
 
 def get_or_create_conversation(
@@ -71,9 +75,12 @@ def build_state_summary(db: Session, user: User, conv: Conversation) -> str:
         or (user.addresses[0].city if user.addresses else None)
         or "unknown"
     )
+    pref_mem = get_or_create_preference_memory(db, user)
+    pref_summary = format_preference_context(pref_mem)
     return (
         f"- Delivery city: {default_city}\n"
         f"- Active cart: {cart_summary}\n"
+        f"- Preference memory (soft hints only): {pref_summary}\n"
         f"- Confirmation state: {conf_state}\n"
         f"- Pending confirmation_id: {pending_cid or 'none'}\n"
         f"- Pending high-value (>₹2000): {bool(pending_hv)}"

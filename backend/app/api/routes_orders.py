@@ -1,6 +1,9 @@
+import asyncio
 import uuid
+from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -14,7 +17,8 @@ from app.schemas.commerce import (
     OrderPreviewRequest,
 )
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
-from app.services.order_service import cancel_order, get_order, list_orders, simulate_due_orders
+from app.services.order_events import format_order_sse, order_event_bus
+from app.services.order_service import cancel_order, get_order, list_orders
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
@@ -82,6 +86,41 @@ def get_user_orders(
     return [OrderOut.model_validate(o) for o in list_orders(db, user)]
 
 
+@router.get("/stream")
+async def stream_user_orders(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    """Stream authenticated, per-user simulated order-status updates via SSE."""
+    user_id = user.id
+    snapshot = [OrderOut.model_validate(o).model_dump(mode="json") for o in list_orders(db, user)]
+    queue = order_event_bus.subscribe(user_id)
+
+    async def event_generator() -> AsyncIterator[str]:
+        try:
+            yield format_order_sse("orders_snapshot", {"orders": snapshot})
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    payload = await asyncio.wait_for(queue.get(), timeout=20.0)
+                    yield format_order_sse("order_status", payload)
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            order_event_bus.unsubscribe(user_id, queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.get("/{order_id}", response_model=OrderOut)
 def get_order_detail(
     order_id: uuid.UUID,
@@ -89,7 +128,6 @@ def get_order_detail(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     """Fetch a single order owned by the authenticated user."""
-    simulate_due_orders(db, step_seconds=30)
     return OrderOut.model_validate(get_order(db, user, order_id))
 
 

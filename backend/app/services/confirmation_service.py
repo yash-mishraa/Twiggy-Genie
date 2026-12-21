@@ -26,6 +26,8 @@ from app.models.cart import Cart, CartItem
 from app.models.catalog import Dish, Restaurant
 from app.models.order import Order, OrderConfirmation, OrderItem
 from app.models.user import Address, User
+from app.services.order_events import order_event_bus
+from app.services.preference_service import record_order_preferences
 
 
 @dataclass(frozen=True)
@@ -344,10 +346,14 @@ def confirm_and_place_order(
         items=order_items,
     )
     db.add(order)
+    db.flush()
+    record_order_preferences(db, order)
     db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
     cart.restaurant_id = None
     db.commit()
-    return (
+    loaded = (
         db.scalar(select(Order).options(selectinload(Order.items)).where(Order.id == order.id))
         or order
     )
+    order_event_bus.publish_order_status(loaded)
+    return loaded

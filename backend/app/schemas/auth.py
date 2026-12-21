@@ -115,14 +115,30 @@ class AddressCreateRequest(BaseModel):
     label: str = Field(min_length=1, max_length=64)
     address_line: str = Field(min_length=1, max_length=255)
     city: str
-    latitude: float = Field(ge=-90.0, le=90.0)
-    longitude: float = Field(ge=-180.0, le=180.0)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     is_default: bool = True
 
     @field_validator("city")
     @classmethod
     def check_city(cls, v: str) -> str:
         return _validate_city(v)
+
+
+class AddressUpdateRequest(BaseModel):
+    """Update an existing delivery address."""
+
+    label: str | None = Field(default=None, min_length=1, max_length=64)
+    address_line: str | None = Field(default=None, min_length=1, max_length=255)
+    city: str | None = None
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    is_default: bool | None = None
+
+    @field_validator("city")
+    @classmethod
+    def check_city(cls, v: str | None) -> str | None:
+        return None if v is None else _validate_city(v)
 
 
 class AddressResponse(BaseModel):
@@ -137,3 +153,27 @@ class AddressResponse(BaseModel):
     latitude: float
     longitude: float
     is_default: bool
+
+
+class PreferenceMemoryResponse(BaseModel):
+    """Structured user preference memory."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: uuid.UUID
+    cuisine_scores: dict[str, float]
+    dish_scores: dict[str, float]
+    restaurant_scores: dict[str, float]
+    spice_scores: dict[str, float]
+    veg_preference: str | None
+    avg_spend: float | None
+    order_count: int
+    explicit_likes: list[str]
+    explicit_dislikes: list[str]
+
+
+class PreferenceUpdateRequest(BaseModel):
+    """Update user-confirmed likes and dislikes."""
+
+    explicit_likes: list[str] | None = None
+    explicit_dislikes: list[str] | None = None

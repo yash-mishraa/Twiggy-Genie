@@ -1,9 +1,10 @@
+import asyncio
 import json
 import logging
 import time
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,19 +17,37 @@ from app.api.routes_catalog import router as catalog_router
 from app.api.routes_orders import router as orders_router
 from app.core.config import settings
 from app.core.logging import configure_logging, correlation_id_var
-from app.db.session import check_database_ready
+from app.db.session import SessionLocal, check_database_ready
 from app.mcp.server import mcp_server
+from app.services.order_service import simulate_due_orders
 
 configure_logging()
 _http_logger = logging.getLogger("twiggy.http")
 _mcp_app = mcp_server.streamable_http_app()
 
 
+async def _order_simulator_loop() -> None:
+    """Periodically advance simulated order statuses independently of HTTP GET requests."""
+    while True:
+        await asyncio.sleep(10)
+        try:
+            with SessionLocal() as db:
+                simulate_due_orders(db, step_seconds=30)
+        except Exception:
+            _http_logger.warning("Order simulator tick failed", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Manage the MCP Streamable HTTP session manager lifecycle."""
-    async with mcp_server.session_manager.run():
-        yield
+    """Manage the MCP Streamable HTTP session manager and order simulator lifecycle."""
+    sim_task = asyncio.create_task(_order_simulator_loop())
+    try:
+        async with mcp_server.session_manager.run():
+            yield
+    finally:
+        sim_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await sim_task
 
 
 app = FastAPI(

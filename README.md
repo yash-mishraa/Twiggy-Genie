@@ -181,8 +181,14 @@ cd backend && uv run python -m app.evals
 | Suite | Mode | Task Success | Constraint Violations | Avg Tool Calls | Avg Latency | Est. Cost |
 |---|---|---|---|---|---|---|
 | `data/intents.json` (40 intents) | Deterministic | 40 / 40 (100.0%) | 0 | 0.85 | 8.65 ms | \$0.00 |
-| `data/intents.json` (25 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 20 / 25 (80.0%) | 0 | 1.08 | 3,106.15 ms | ~\$0.0060 |
+| `data/intents.json` (25 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 25 / 25 (100.0%) | 0 | 1.00 | 3,048.10 ms | ~\$0.0061 |
 | `app.evals` (120 scenarios) | Deterministic (`MockProvider`) | 120 / 120 (100.0%) | 0 | — | — | \$0.00 |
+
+### 9.1 Core Customer Features (Preference Memory, Live Order SSE & Addresses)
+
+- **Preference Memory (G2)**: `user_preference_memories` stores recency-decayed (`0.8`) cuisine, dish, restaurant, and spice scores plus average spend and user-confirmed likes/dislikes (`GET/PATCH/DELETE /api/me/preferences`). Memory is strictly soft context for Genie and never overrides `UserProfile` diet, allergen, or budget guardrails.
+- **Simulated Live Order Updates (G3)**: A background simulator loop in FastAPI `lifespan` advances eligible orders every 30s (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) using `SELECT ... FOR UPDATE SKIP LOCKED` and pushes per-user `order_status` SSE frames over `GET /api/orders/stream` (with `orders_snapshot` recovery on reconnect). *Note: This is an in-app simulated delivery lifecycle, not a live external courier integration.*
+- **Address Management**: Users can add, edit, set default, and delete delivery addresses (`GET/POST /api/me/addresses`, `PUT/DELETE /api/me/addresses/{id}`, `POST /api/me/addresses/{id}/default`) from the Sidebar modal and pick a delivery address in `CartPanel`. Deletion is blocked (`409`) while referenced by an active order; users without saved addresses clearly see the deterministic city-center fallback notice.
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs:
 - **Backend**: `validate_dataset.py`, Alembic migrations, `seed_db.py`, `pytest` (including all 120 eval scenarios), `ruff`, `mypy --strict`, and `python -m app.evals`.

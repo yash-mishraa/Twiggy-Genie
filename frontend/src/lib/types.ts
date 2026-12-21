@@ -59,7 +59,12 @@ export interface OrderPreview {
   }[];
   total_amount: number;
   eta_minutes: number;
-  delivery_address: {
+  delivery_address?: {
+    label?: string;
+    address_line?: string;
+    city?: string;
+  };
+  delivery_address_snapshot?: {
     label?: string;
     address_line?: string;
     city?: string;
@@ -143,4 +148,27 @@ export interface Dish {
 export interface SSEFrame {
   event: string;
   data: Record<string, unknown>;
+}
+
+export interface Address {
+  id: string;
+  label: string;
+  address_line: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  is_default: boolean;
+}
+
+export interface PreferenceMemory {
+  user_id: string;
+  cuisine_scores: Record<string, number>;
+  dish_scores: Record<string, number>;
+  restaurant_scores: Record<string, number>;
+  spice_scores: Record<string, number>;
+  veg_preference: string | null;
+  avg_spend: number | null;
+  order_count: number;
+  explicit_likes: string[];
+  explicit_dislikes: string[];
 }

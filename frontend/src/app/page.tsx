@@ -12,21 +12,31 @@ import {
   addCartItem,
   cancelOrderApi,
   clearCart,
+  clearPreferencesApi,
   confirmOrderApi,
+  createAddressApi,
+  deleteAddressApi,
   deleteConversation,
+  fetchAddresses,
   fetchCart,
+  fetchPreferences,
   fetchProfile,
   getConversationDetail,
   listConversations,
   logoutUser,
   previewOrderApi,
   removeCartItem,
+  setDefaultAddressApi,
   streamAgentChat,
+  streamOrderUpdates,
   trackOrderApi,
+  updateAddressApi,
   updateCartItem,
+  updatePreferencesApi,
   updateProfile,
 } from "@/lib/api";
 import {
+  Address,
   Cart,
   ChatMessage,
   ConversationSummary,
@@ -34,6 +44,7 @@ import {
   DishSummary,
   Order,
   OrderPreview,
+  PreferenceMemory,
   ToolTrace,
   UserProfile,
 } from "@/lib/types";
@@ -61,7 +72,14 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<"chat" | "explore">("chat");
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [preferenceMemory, setPreferenceMemory] = useState<PreferenceMemory | null>(null);
+  const [openSettingsTab, setOpenSettingsTab] = useState<"diet" | "addresses" | "memory" | null>(
+    null
+  );
   const abortRef = useRef<AbortController | null>(null);
+  const seenOrderEventsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,15 +94,21 @@ export default function HomePage() {
 
   const loadWorkspace = useCallback(async (authToken: string) => {
     try {
-      const [prof, userCart, convs] = await Promise.all([
+      const [prof, userCart, convs, addrs, prefs] = await Promise.all([
         fetchProfile(authToken),
         fetchCart(authToken),
         listConversations(authToken),
+        fetchAddresses(authToken),
+        fetchPreferences(authToken),
       ]);
       setToken(authToken);
       setProfile(prof);
       setCart(userCart);
       setConversations(convs);
+      setAddresses(addrs);
+      const def = addrs.find((a) => a.is_default) ?? addrs[0] ?? null;
+      setSelectedAddressId(def?.id ?? null);
+      setPreferenceMemory(prefs);
     } catch {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       setToken(null);
@@ -95,13 +119,23 @@ export default function HomePage() {
     const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (!saved) return;
     let active = true;
-    Promise.all([fetchProfile(saved), fetchCart(saved), listConversations(saved)])
-      .then(([prof, userCart, convs]) => {
+    Promise.all([
+      fetchProfile(saved),
+      fetchCart(saved),
+      listConversations(saved),
+      fetchAddresses(saved),
+      fetchPreferences(saved),
+    ])
+      .then(([prof, userCart, convs, addrs, prefs]) => {
         if (!active) return;
         setToken(saved);
         setProfile(prof);
         setCart(userCart);
         setConversations(convs);
+        setAddresses(addrs);
+        const def = addrs.find((a) => a.is_default) ?? addrs[0] ?? null;
+        setSelectedAddressId(def?.id ?? null);
+        setPreferenceMemory(prefs);
       })
       .catch(() => {
         if (!active) return;
@@ -112,6 +146,73 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    let controller = new AbortController();
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const connect = () => {
+      if (!active) return;
+      controller = new AbortController();
+      void streamOrderUpdates(
+        token,
+        (frame) => {
+          if (frame.event === "orders_snapshot") {
+            const orders = (frame.data.orders as Order[] | undefined) ?? [];
+            const byId = new Map(orders.map((o) => [o.id, o]));
+            setMessages((prev) =>
+              prev.map((m) => {
+                const updated = m.orderPlaced ? byId.get(m.orderPlaced.id) : undefined;
+                return updated ? { ...m, orderPlaced: updated } : m;
+              })
+            );
+          } else if (frame.event === "order_status") {
+            const orderId = String(frame.data.id ?? frame.data.order_id ?? "");
+            const newStatus = String(frame.data.status ?? "");
+            const restName = String(frame.data.restaurant_name ?? "Restaurant");
+            const msgText = String(frame.data.message ?? `Order status: ${newStatus}`);
+            const key = `${orderId}:${newStatus}`;
+            if (!orderId || !newStatus) return;
+
+            setMessages((prev) => {
+              const updated = prev.map((m) =>
+                m.orderPlaced?.id === orderId
+                  ? { ...m, orderPlaced: { ...m.orderPlaced, status: newStatus } }
+                  : m
+              );
+              if (newStatus === "PLACED" || seenOrderEventsRef.current.has(key)) {
+                return updated;
+              }
+              seenOrderEventsRef.current.add(key);
+              return [
+                ...updated,
+                {
+                  id: `status-${orderId}-${newStatus}`,
+                  role: "assistant",
+                  content: `Order update (${restName}): ${msgText}`,
+                  timestamp: formatTime(),
+                },
+              ];
+            });
+          }
+        },
+        controller.signal
+      ).catch(() => {
+        if (active) {
+          reconnectTimer = setTimeout(connect, 2500);
+        }
+      });
+    };
+
+    connect();
+    return () => {
+      active = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      controller.abort();
+    };
+  }, [token]);
 
   const handleAuthenticated = (newToken: string) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
@@ -131,6 +232,10 @@ export default function HomePage() {
     setMessages([]);
     setActiveConvId(null);
     setPendingPreview(null);
+    setAddresses([]);
+    setSelectedAddressId(null);
+    setPreferenceMemory(null);
+    seenOrderEventsRef.current.clear();
     setError(null);
   }, [token]);
 
@@ -301,6 +406,7 @@ export default function HomePage() {
             };
             setPendingPreview(null);
             void fetchCart(token).then(setCart).catch(() => undefined);
+            void fetchPreferences(token).then(setPreferenceMemory).catch(() => undefined);
             setMessages((prev) =>
               prev.map((m) => (m.id === assistantId ? { ...m, orderPlaced: order } : m))
             );
@@ -402,7 +508,7 @@ export default function HomePage() {
     setCartBusy(true);
     setError(null);
     try {
-      const preview = await previewOrderApi(token);
+      const preview = await previewOrderApi(token, selectedAddressId);
       setPendingPreview(preview);
       setActiveTab("chat");
       setMessages((prev) => [
@@ -430,6 +536,7 @@ export default function HomePage() {
       const order = await confirmOrderApi(token, confirmationId, highValueAck);
       setPendingPreview(null);
       setCart(await fetchCart(token));
+      void fetchPreferences(token).then(setPreferenceMemory).catch(() => undefined);
       setMessages((prev) => [
         ...prev,
         {
@@ -491,6 +598,71 @@ export default function HomePage() {
     }
   };
 
+  const refreshAddresses = async (authToken: string) => {
+    const addrs = await fetchAddresses(authToken);
+    setAddresses(addrs);
+    setSelectedAddressId((prev) =>
+      prev && addrs.some((a) => a.id === prev)
+        ? prev
+        : (addrs.find((a) => a.is_default) ?? addrs[0] ?? null)?.id ?? null
+    );
+  };
+
+  const handleCreateAddress = async (payload: {
+    label: string;
+    address_line: string;
+    city: string;
+    is_default: boolean;
+  }) => {
+    if (!token) return;
+    await createAddressApi(token, payload);
+    await refreshAddresses(token);
+    setPendingPreview(null);
+  };
+
+  const handleUpdateAddress = async (
+    addressId: string,
+    payload: {
+      label: string;
+      address_line: string;
+      city: string;
+      is_default: boolean;
+    }
+  ) => {
+    if (!token) return;
+    await updateAddressApi(token, addressId, payload);
+    await refreshAddresses(token);
+    setPendingPreview(null);
+  };
+
+  const handleSetDefaultAddress = async (addressId: string) => {
+    if (!token) return;
+    await setDefaultAddressApi(token, addressId);
+    setSelectedAddressId(addressId);
+    await refreshAddresses(token);
+    setPendingPreview(null);
+  };
+
+  const handleDeleteAddress = async (addressId: string) => {
+    if (!token) return;
+    await deleteAddressApi(token, addressId);
+    await refreshAddresses(token);
+    setPendingPreview(null);
+  };
+
+  const handleUpdatePreferences = async (payload: {
+    explicit_likes: string[];
+    explicit_dislikes: string[];
+  }) => {
+    if (!token) return;
+    setPreferenceMemory(await updatePreferencesApi(token, payload));
+  };
+
+  const handleClearPreferences = async () => {
+    if (!token) return;
+    setPreferenceMemory(await clearPreferencesApi(token));
+  };
+
   if (!token) {
     return <AuthGate onAuthenticated={handleAuthenticated} />;
   }
@@ -502,6 +674,10 @@ export default function HomePage() {
           conversations={conversations}
           activeConversationId={activeConvId}
           profile={profile}
+          addresses={addresses}
+          preferenceMemory={preferenceMemory}
+          openSettingsTab={openSettingsTab}
+          onSettingsHandled={() => setOpenSettingsTab(null)}
           onNewConversation={() => {
             setActiveConvId(null);
             setMessages([]);
@@ -510,6 +686,12 @@ export default function HomePage() {
           onSelectConversation={handleSelectConversation}
           onDeleteConversation={handleDeleteConversation}
           onUpdateProfile={handleUpdateProfile}
+          onCreateAddress={handleCreateAddress}
+          onUpdateAddress={handleUpdateAddress}
+          onSetDefaultAddress={handleSetDefaultAddress}
+          onDeleteAddress={handleDeleteAddress}
+          onUpdatePreferences={handleUpdatePreferences}
+          onClearPreferences={handleClearPreferences}
           onLogout={handleLogout}
         />
       </div>
@@ -521,6 +703,10 @@ export default function HomePage() {
               conversations={conversations}
               activeConversationId={activeConvId}
               profile={profile}
+              addresses={addresses}
+              preferenceMemory={preferenceMemory}
+              openSettingsTab={openSettingsTab}
+              onSettingsHandled={() => setOpenSettingsTab(null)}
               onNewConversation={() => {
                 setActiveConvId(null);
                 setMessages([]);
@@ -529,6 +715,12 @@ export default function HomePage() {
               onSelectConversation={handleSelectConversation}
               onDeleteConversation={handleDeleteConversation}
               onUpdateProfile={handleUpdateProfile}
+              onCreateAddress={handleCreateAddress}
+              onUpdateAddress={handleUpdateAddress}
+              onSetDefaultAddress={handleSetDefaultAddress}
+              onDeleteAddress={handleDeleteAddress}
+              onUpdatePreferences={handleUpdatePreferences}
+              onClearPreferences={handleClearPreferences}
               onLogout={handleLogout}
               onCloseMobile={() => setMobileSidebarOpen(false)}
             />
@@ -644,6 +836,13 @@ export default function HomePage() {
           cart={cart}
           profile={profile}
           pendingPreview={pendingPreview}
+          addresses={addresses}
+          selectedAddressId={selectedAddressId}
+          onSelectAddress={(id) => {
+            setSelectedAddressId(id);
+            setPendingPreview(null);
+          }}
+          onManageAddresses={() => setOpenSettingsTab("addresses")}
           onUpdateQuantity={handleUpdateQty}
           onRemoveItem={handleRemoveItem}
           onClearCart={handleClearCart}
@@ -660,6 +859,16 @@ export default function HomePage() {
               cart={cart}
               profile={profile}
               pendingPreview={pendingPreview}
+              addresses={addresses}
+              selectedAddressId={selectedAddressId}
+              onSelectAddress={(id) => {
+                setSelectedAddressId(id);
+                setPendingPreview(null);
+              }}
+              onManageAddresses={() => {
+                setMobileCartOpen(false);
+                setOpenSettingsTab("addresses");
+              }}
               onUpdateQuantity={handleUpdateQty}
               onRemoveItem={handleRemoveItem}
               onClearCart={handleClearCart}

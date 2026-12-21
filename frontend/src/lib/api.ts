@@ -1,11 +1,13 @@
 import { parseSSEBuffer } from "./sse";
 import {
+  Address,
   Cart,
   ConversationSummary,
   DietType,
   Dish,
   Order,
   OrderPreview,
+  PreferenceMemory,
   Restaurant,
   SSEFrame,
   UserProfile,
@@ -209,10 +211,14 @@ export async function clearCart(token: string): Promise<Cart> {
   return handleJson<Cart>(res);
 }
 
-export async function previewOrderApi(token: string): Promise<OrderPreview> {
+export async function previewOrderApi(
+  token: string,
+  addressId?: string | null
+): Promise<OrderPreview> {
   const res = await safeFetch(`${API_BASE_URL}/api/orders/preview`, {
     method: "POST",
     headers: authHeaders(token),
+    body: JSON.stringify(addressId ? { address_id: addressId } : {}),
   });
   return handleJson<OrderPreview>(res);
 }
@@ -333,5 +339,122 @@ export async function streamAgentChat(
       event: "error",
       data: { code: "STREAM_INTERRUPTED", message: "Response stream ended unexpectedly." },
     });
+  }
+}
+
+export async function fetchAddresses(token: string): Promise<Address[]> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/addresses`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<Address[]>(res);
+}
+
+export async function createAddressApi(
+  token: string,
+  payload: {
+    label: string;
+    address_line: string;
+    city: string;
+    is_default: boolean;
+  }
+): Promise<Address> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/addresses`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<Address>(res);
+}
+
+export async function updateAddressApi(
+  token: string,
+  addressId: string,
+  payload: {
+    label?: string;
+    address_line?: string;
+    city?: string;
+    is_default?: boolean;
+  }
+): Promise<Address> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/addresses/${addressId}`, {
+    method: "PUT",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<Address>(res);
+}
+
+export async function setDefaultAddressApi(
+  token: string,
+  addressId: string
+): Promise<Address> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/addresses/${addressId}/default`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return handleJson<Address>(res);
+}
+
+export async function deleteAddressApi(token: string, addressId: string): Promise<void> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/addresses/${addressId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    await handleJson(res);
+  }
+}
+
+export async function fetchPreferences(token: string): Promise<PreferenceMemory> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/preferences`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<PreferenceMemory>(res);
+}
+
+export async function updatePreferencesApi(
+  token: string,
+  payload: { explicit_likes?: string[]; explicit_dislikes?: string[] }
+): Promise<PreferenceMemory> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/preferences`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<PreferenceMemory>(res);
+}
+
+export async function clearPreferencesApi(token: string): Promise<PreferenceMemory> {
+  const res = await safeFetch(`${API_BASE_URL}/api/me/preferences`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  return handleJson<PreferenceMemory>(res);
+}
+
+export async function streamOrderUpdates(
+  token: string,
+  onEvent: (frame: SSEFrame) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  const res = await safeFetch(`${API_BASE_URL}/api/orders/stream`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    throw new Error(`Order stream failed (${res.status})`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parsed = parseSSEBuffer(buffer);
+    buffer = parsed.remainder;
+    for (const evt of parsed.events) {
+      onEvent(evt);
+    }
   }
 }

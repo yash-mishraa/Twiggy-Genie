@@ -358,3 +358,101 @@ describe("Brand identity integration", () => {
     vi.unstubAllGlobals();
   });
 });
+
+
+describe("Address management and preference memory UI", () => {
+  it("shows empty-address fallback notice and address selector in CartPanel", () => {
+    const onManage = vi.fn();
+    const { rerender } = render(
+      <CartPanel
+        cart={null}
+        profile={{ user_id: "u1", diet: "veg", allergens: [], default_budget: 500 }}
+        pendingPreview={null}
+        addresses={[]}
+        onManageAddresses={onManage}
+        onUpdateQuantity={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onClearCart={vi.fn()}
+        onPreviewOrder={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/city-center fallback/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Manage"));
+    expect(onManage).toHaveBeenCalledTimes(1);
+
+    const onSelect = vi.fn();
+    rerender(
+      <CartPanel
+        cart={null}
+        profile={{ user_id: "u1", diet: "veg", allergens: [], default_budget: 500 }}
+        pendingPreview={null}
+        addresses={[
+          {
+            id: "a1",
+            label: "Home",
+            address_line: "12 MG Road",
+            city: "Bengaluru",
+            latitude: 12.97,
+            longitude: 77.59,
+            is_default: true,
+          },
+          {
+            id: "a2",
+            label: "Office",
+            address_line: "99 Indiranagar",
+            city: "Bengaluru",
+            latitude: 12.97,
+            longitude: 77.64,
+            is_default: false,
+          },
+        ]}
+        selectedAddressId="a1"
+        onSelectAddress={onSelect}
+        onUpdateQuantity={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onClearCart={vi.fn()}
+        onPreviewOrder={vi.fn()}
+      />
+    );
+    const select = screen.getByLabelText("Delivery address");
+    fireEvent.change(select, { target: { value: "a2" } });
+    expect(onSelect).toHaveBeenCalledWith("a2");
+  });
+
+  it("renders Addresses and Memory tabs inside Sidebar dialog", () => {
+    const onClear = vi.fn(async () => undefined);
+    render(
+      <Sidebar
+        conversations={[]}
+        activeConversationId={null}
+        profile={{ user_id: "u1", diet: "veg", allergens: ["peanut"], default_budget: 500 }}
+        addresses={[]}
+        preferenceMemory={{
+          user_id: "u1",
+          cuisine_scores: { "South Indian": 2.0 },
+          dish_scores: { "Medu Vada": 1.5 },
+          restaurant_scores: { "Sweet Corner 85": 1.5 },
+          spice_scores: { "2": 1.0 },
+          veg_preference: "veg",
+          avg_spend: 341,
+          order_count: 1,
+          explicit_likes: ["Dosa"],
+          explicit_dislikes: [],
+        }}
+        onNewConversation={vi.fn()}
+        onSelectConversation={vi.fn()}
+        onDeleteConversation={vi.fn()}
+        onUpdateProfile={vi.fn(async () => undefined)}
+        onClearPreferences={onClear}
+        onLogout={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText(/No peanut/i));
+    fireEvent.click(screen.getByText("Addresses"));
+    expect(screen.getByText(/Add Delivery Address/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Memory"));
+    expect(screen.getByText(/South Indian/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Clear Memory"));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});

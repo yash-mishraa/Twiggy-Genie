@@ -88,6 +88,7 @@ class OpenAICompatibleProvider:
                     create_kwargs: dict[str, Any] = {
                         "model": self.model,
                         "messages": messages,
+                        "max_tokens": 1024,
                         "stream": True,
                     }
                     if tools:
@@ -148,6 +149,32 @@ class OpenAICompatibleProvider:
                         type(exc).__name__,
                         str(exc)[:200],
                     )
+                    if not emitted_any and attempt >= self.max_retries:
+                        # Final fallback to non-streaming for providers with empty SSE quirks.
+                        fallback_kwargs = {**create_kwargs, "stream": False}
+                        try:
+                            comp = await client.chat.completions.create(**fallback_kwargs)
+                            if comp.choices:
+                                msg_obj = comp.choices[0].message
+                                fb_calls = [
+                                    LLMToolCall(
+                                        id=tc.id or f"call_{i}",
+                                        name=tc.function.name,
+                                        arguments=tc.function.arguments or "{}",
+                                    )
+                                    for i, tc in enumerate(msg_obj.tool_calls or [])
+                                    if tc.function and tc.function.name
+                                ]
+                                if msg_obj.content:
+                                    yield LLMStreamChunk(text_delta=msg_obj.content)
+                                if msg_obj.content or fb_calls:
+                                    yield LLMStreamChunk(
+                                        tool_calls=fb_calls,
+                                        finish_reason=comp.choices[0].finish_reason,
+                                    )
+                                    return
+                        except OpenAIError:
+                            pass
                     if emitted_any or attempt >= self.max_retries:
                         msg = (
                             "LLM provider returned an empty response; please retry."

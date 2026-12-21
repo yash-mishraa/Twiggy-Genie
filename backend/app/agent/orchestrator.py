@@ -272,6 +272,7 @@ async def run_agent_turn(
         )
         yield format_sse("error", {"code": "LLM_ERROR", "message": str(exc)})
     except Exception:
+        logger.exception("Unhandled error in agent turn")
         _log_turn_event(
             correlation_id=corr_id,
             conversation_id=conv.id,

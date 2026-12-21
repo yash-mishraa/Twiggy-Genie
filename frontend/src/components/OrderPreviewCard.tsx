@@ -28,6 +28,8 @@ export function OrderPreviewCard({ preview, onConfirm, disabled }: OrderPreviewC
     !submitting &&
     (!preview.requires_high_value_confirmation || ackHighValue);
 
+  const deliveryAddr = preview.delivery_address ?? preview.delivery_address_snapshot;
+
   return (
     <div className="bg-white rounded-xl border-2 border-[var(--brand-accent)] p-4 shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -66,10 +68,13 @@ export function OrderPreviewCard({ preview, onConfirm, disabled }: OrderPreviewC
         <span className="tabular-price text-base">₹{preview.total_amount}</span>
       </div>
 
-      {preview.delivery_address?.address_line && (
+      {deliveryAddr?.address_line && (
         <div className="flex items-start gap-1.5 text-xs text-[var(--text-secondary)]">
           <BrandIcon name="location" size={16} className="shrink-0 mt-0.5" />
-          <span>{preview.delivery_address.address_line}</span>
+          <span>
+            {deliveryAddr.label ? `${deliveryAddr.label}: ` : ""}
+            {deliveryAddr.address_line}
+          </span>
         </div>
       )}
 

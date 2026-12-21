@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -5,16 +6,24 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
-from app.core.constants import CITY_FALLBACK_COORDS
+from app.core.constants import (
+    CITY_FALLBACK_COORDS,
+    ORDER_STATUS_ACCEPTED,
+    ORDER_STATUS_OUT_FOR_DELIVERY,
+    ORDER_STATUS_PLACED,
+    ORDER_STATUS_PREPARING,
+)
 from app.core.security import (
     generate_bearer_token,
     hash_bearer_token,
     hash_password,
     verify_password,
 )
+from app.models.order import Order
 from app.models.user import Address, AuthToken, User, UserProfile
 from app.schemas.auth import (
     AddressCreateRequest,
+    AddressUpdateRequest,
     EvalTokenRequest,
     ProfileUpdateRequest,
     RegisterRequest,
@@ -193,16 +202,98 @@ def add_address(db: Session, user: User, payload: AddressCreateRequest) -> Addre
     """Add a delivery address for the authenticated user."""
     if payload.is_default:
         db.execute(update(Address).where(Address.user_id == user.id).values(is_default=False))
+    fb_lat, fb_lon = CITY_FALLBACK_COORDS[payload.city]
     addr = Address(
         user_id=user.id,
-        label=payload.label,
-        address_line=payload.address_line,
+        label=payload.label.strip(),
+        address_line=payload.address_line.strip(),
         city=payload.city,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
+        latitude=payload.latitude if payload.latitude is not None else fb_lat,
+        longitude=payload.longitude if payload.longitude is not None else fb_lon,
         is_default=payload.is_default,
     )
     db.add(addr)
+    if payload.is_default:
+        invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(addr)
     return addr
+
+
+def update_user_address(
+    db: Session, user: User, address_id: uuid.UUID, payload: AddressUpdateRequest
+) -> Address:
+    """Update an owned delivery address and maintain single-default consistency."""
+    addr = db.scalar(select(Address).where(Address.id == address_id, Address.user_id == user.id))
+    if addr is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Address not found")
+    if payload.label is not None:
+        addr.label = payload.label.strip()
+    if payload.address_line is not None:
+        addr.address_line = payload.address_line.strip()
+    if payload.city is not None:
+        addr.city = payload.city
+        if payload.latitude is None and payload.longitude is None:
+            fb_lat, fb_lon = CITY_FALLBACK_COORDS[payload.city]
+            addr.latitude = fb_lat
+            addr.longitude = fb_lon
+    if payload.latitude is not None:
+        addr.latitude = payload.latitude
+    if payload.longitude is not None:
+        addr.longitude = payload.longitude
+    if payload.is_default is True:
+        db.execute(update(Address).where(Address.user_id == user.id).values(is_default=False))
+        addr.is_default = True
+    elif payload.is_default is False:
+        addr.is_default = False
+    invalidate_user_confirmations(db, user.id)
+    db.commit()
+    db.refresh(addr)
+    return addr
+
+
+def set_default_address(db: Session, user: User, address_id: uuid.UUID) -> Address:
+    """Mark one owned address as the user's default delivery address."""
+    addr = db.scalar(select(Address).where(Address.id == address_id, Address.user_id == user.id))
+    if addr is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Address not found")
+    db.execute(update(Address).where(Address.user_id == user.id).values(is_default=False))
+    addr.is_default = True
+    invalidate_user_confirmations(db, user.id)
+    db.commit()
+    db.refresh(addr)
+    return addr
+
+
+def delete_user_address(db: Session, user: User, address_id: uuid.UUID) -> None:
+    """Delete an owned address unless referenced by an active in-flight order."""
+    addr = db.scalar(select(Address).where(Address.id == address_id, Address.user_id == user.id))
+    if addr is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Address not found")
+    active_statuses = {
+        ORDER_STATUS_PLACED,
+        ORDER_STATUS_ACCEPTED,
+        ORDER_STATUS_PREPARING,
+        ORDER_STATUS_OUT_FOR_DELIVERY,
+    }
+    in_use = db.scalar(
+        select(Order.id).where(
+            Order.user_id == user.id,
+            Order.address_id == address_id,
+            Order.status.in_(list(active_statuses)),
+        )
+    )
+    if in_use is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete an address currently used by an active order",
+        )
+    was_default = addr.is_default
+    db.delete(addr)
+    db.flush()
+    if was_default:
+        replacement = db.scalar(select(Address).where(Address.user_id == user.id).limit(1))
+        if replacement is not None:
+            replacement.is_default = True
+    invalidate_user_confirmations(db, user.id)
+    db.commit()
