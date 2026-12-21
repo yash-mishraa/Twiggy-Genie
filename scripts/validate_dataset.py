@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight dataset validator for the Twiggy Genie supplied dataset."""
+"""Dataset validator comparing canonical JSON and CSV files field by field."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -46,6 +47,51 @@ REQUIRED_DISH_FIELDS = {
 
 RESTAURANT_ID_RE = re.compile(r"^R\d{3}$")
 DISH_ID_RE = re.compile(r"^D\d{4}$")
+
+
+def _parse_bool(raw: str) -> bool:
+    if raw == "True" or raw == "true":
+        return True
+    if raw == "False" or raw == "false":
+        return False
+    raise ValueError(f"Invalid boolean CSV value: {raw!r}")
+
+
+def _compare_restaurant_row(j: dict[str, Any], c: dict[str, str]) -> list[str]:
+    diffs: list[str] = []
+    rid = j["id"]
+    for key in ("id", "name", "city", "cuisine", "description", "open_hours"):
+        if str(j[key]) != c.get(key):
+            diffs.append(f"Restaurant {rid} CSV mismatch on {key}: {j[key]!r} vs {c.get(key)!r}")
+    for key in ("lat", "lng", "rating"):
+        if float(j[key]) != float(c[key]):
+            diffs.append(f"Restaurant {rid} CSV mismatch on {key}: {j[key]!r} vs {c.get(key)!r}")
+    if int(j["price_band"]) != int(c["price_band"]):
+        diffs.append(f"Restaurant {rid} CSV mismatch on price_band")
+    if bool(j["is_open"]) != _parse_bool(c["is_open"]):
+        diffs.append(f"Restaurant {rid} CSV mismatch on is_open")
+    return diffs
+
+
+def _compare_dish_row(j: dict[str, Any], c: dict[str, str]) -> list[str]:
+    diffs: list[str] = []
+    did = j["id"]
+    for key in ("id", "restaurant_id", "name", "veg_type"):
+        if str(j[key]) != c.get(key):
+            diffs.append(f"Dish {did} CSV mismatch on {key}: {j[key]!r} vs {c.get(key)!r}")
+    for key in ("spice_level", "price", "prep_minutes"):
+        if int(j[key]) != int(c[key]):
+            diffs.append(f"Dish {did} CSV mismatch on {key}")
+    if float(j["rating"]) != float(c["rating"]):
+        diffs.append(f"Dish {did} CSV mismatch on rating")
+    if bool(j["jain_friendly"]) != _parse_bool(c["jain_friendly"]):
+        diffs.append(f"Dish {did} CSV mismatch on jain_friendly")
+    csv_allergens = [a for a in c["allergens"].split(";") if a]
+    if j["allergens"] != csv_allergens:
+        diffs.append(
+            f"Dish {did} CSV mismatch on allergens: {j['allergens']!r} vs {csv_allergens!r}"
+        )
+    return diffs
 
 
 def validate_dataset() -> list[str]:
@@ -118,11 +164,21 @@ def validate_dataset() -> list[str]:
     if sorted(d_ids) != expected_d_ids:
         errors.append("Dish IDs do not match D0001..D3000")
 
-    # Verify CSV ID preservation matches JSON
-    if [r["id"] for r in restaurants_csv] != r_ids:
-        errors.append("restaurants.csv IDs do not match restaurants.json")
-    if [d["id"] for d in dishes_csv] != d_ids:
-        errors.append("dishes.csv IDs do not match dishes.json")
+    rest_csv_by_id = {row["id"]: row for row in restaurants_csv}
+    dish_csv_by_id = {row["id"]: row for row in dishes_csv}
+    for r in restaurants_json:
+        c = rest_csv_by_id.get(r["id"])
+        if c is None:
+            errors.append(f"Restaurant {r['id']} missing from restaurants.csv")
+        else:
+            errors.extend(_compare_restaurant_row(r, c))
+
+    for d in dishes_json:
+        c = dish_csv_by_id.get(d["id"])
+        if c is None:
+            errors.append(f"Dish {d['id']} missing from dishes.csv")
+        else:
+            errors.extend(_compare_dish_row(d, c))
 
     if not errors:
         cities = Counter(r["city"] for r in restaurants_json)
@@ -136,7 +192,7 @@ def validate_dataset() -> list[str]:
         print(f"Open status: {dict(open_counts)}")
         print(f"Veg types:   {dict(veg_types)}")
         print(f"Allergens:   {dict(allergen_counts)}")
-        print("Dataset validation PASSED.")
+        print("Dataset validation PASSED (JSON and CSV field-by-field parity verified).")
 
     return errors
 

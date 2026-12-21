@@ -47,18 +47,40 @@ make validate-data
 make db-up
 ```
 
-### 4. Backend Setup & Checks
+### 4. Backend Setup, Migrations, Seeding & Checks
 
 ```bash
 make backend-sync
+make db-migrate
+make db-seed
 make backend-test
 make backend-lint
 make backend-dev
 ```
 
-The backend runs at `http://localhost:8000` (health check: `GET /health`).
+The backend runs at `http://localhost:8000` (OpenAPI docs: `http://localhost:8000/docs`, health check: `GET /health`).
 
-### 5. Frontend Setup
+### 5. Example API Calls
+
+Generate an isolated evaluation token:
+
+```bash
+curl -s -X POST http://localhost:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Search dishes and add to cart:
+
+```bash
+curl -s "http://localhost:8000/api/restaurants/search?city=Bengaluru&diet=veg&max_price=350"
+curl -s -X POST http://localhost:8000/api/cart/items \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"dish_id":"D0001","quantity":1}'
+```
+
+### 6. Frontend Setup
 
 ```bash
 cd frontend && npm install

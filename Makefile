@@ -1,10 +1,16 @@
-.PHONY: db-up db-down validate-data backend-sync backend-dev backend-test backend-lint frontend-dev frontend-build
+.PHONY: db-up db-down db-migrate db-seed validate-data backend-sync backend-dev backend-test backend-lint frontend-dev frontend-build
 
 db-up:
 	docker compose up -d postgres
 
 db-down:
 	docker compose down
+
+db-migrate:
+	cd backend && uv run alembic upgrade head
+
+db-seed:
+	cd backend && uv run python ../scripts/seed_db.py
 
 validate-data:
 	python3 scripts/validate_dataset.py

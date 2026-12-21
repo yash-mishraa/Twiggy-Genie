@@ -62,16 +62,17 @@ Per-user bearer-token authentication secures both the Commerce API and the MCP S
 
 Normalized PostgreSQL schema managed via SQLAlchemy 2.x and Alembic:
 
-1. **`users`**: `id` (UUID PK), `token_hash` (unique indexed text), `created_at`.
-2. **`user_profiles`**: `user_id` (UUID PK/FK -> `users.id` ON DELETE CASCADE), `diet` (`veg` | `egg` | `nonveg` | `jain`), `allergens` (TEXT[] / JSONB), `city`, `budget_inr` (int, nullable).
-3. **`addresses`**: `id` (UUID PK), `user_id` (FK -> `users.id` ON DELETE CASCADE, indexed), `label`, `line1`, `city`, `lat` (double), `lng` (double), `is_default` (bool).
-4. **`restaurants`**: `id` (TEXT PK, e.g. `R001`..`R120`), `name`, `city` (indexed), `cuisine`, `description`, `lat`, `lng`, `rating`, `open_hours`, `is_open` (bool, indexed), `price_band` (smallint).
-5. **`dishes`**: `id` (TEXT PK, e.g. `D0001`..`D3000`), `restaurant_id` (TEXT FK -> `restaurants.id`, indexed), `name`, `veg_type` (`veg` | `egg` | `nonveg`, indexed), `jain_friendly` (bool, indexed), `spice_level` (smallint), `allergens` (TEXT[] / JSONB), `price` (int), `prep_minutes` (int), `rating`.
-6. **`carts`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK -> `users.id` ON DELETE CASCADE), `restaurant_id` (TEXT FK -> `restaurants.id`, nullable), `updated_at`.
-7. **`cart_items`**: `id` (UUID PK), `cart_id` (UUID FK -> `carts.id` ON DELETE CASCADE), `dish_id` (TEXT FK -> `dishes.id`), `quantity` (int CHECK > 0), `UNIQUE(cart_id, dish_id)`.
-8. **`order_confirmations`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id` ON DELETE CASCADE, indexed), `cart_snapshot_hash` (TEXT), `total_amount` (int), `address_id` (UUID FK -> `addresses.id`), `expires_at` (timestamptz), `used_at` (timestamptz, nullable), `invalidated_at` (timestamptz, nullable).
-9. **`orders`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id`, indexed), `restaurant_id` (TEXT FK -> `restaurants.id`), `address_id` (UUID FK -> `addresses.id`), `confirmation_id` (UUID UNIQUE FK -> `order_confirmations.id`), `status` (indexed), `total_amount` (int), `eta_minutes` (int), `created_at`, `updated_at`.
-10. **`order_items`**: `id` (UUID PK), `order_id` (UUID FK -> `orders.id` ON DELETE CASCADE), `dish_id` (TEXT FK -> `dishes.id`), `dish_name` (text snapshot), `unit_price` (int), `quantity` (int CHECK > 0).
+1. **`users`**: `id` (UUID PK), `email` (unique nullable), `password_hash` (Argon2id, nullable for eval users), `is_active` (bool), `created_at`, `updated_at`.
+2. **`auth_tokens`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id` ON DELETE CASCADE, indexed), `token_hash` (HMAC-SHA256, unique indexed), `expires_at` (timestamptz), `revoked_at` (timestamptz, nullable), `created_at`.
+3. **`user_profiles`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK -> `users.id` ON DELETE CASCADE), `diet` (`veg` | `nonveg` | `jain` | `eggetarian`), `allergens` (JSONB), `default_budget` (int, nullable), `created_at`, `updated_at`.
+4. **`addresses`**: `id` (UUID PK), `user_id` (FK -> `users.id` ON DELETE CASCADE, indexed), `label`, `address_line`, `city`, `latitude` (double), `longitude` (double), `is_default` (bool).
+5. **`restaurants`**: `id` (TEXT PK, `R001`..`R120`), `name`, `city` (indexed), `cuisine` (indexed), `description`, `latitude`, `longitude`, `rating` (indexed), `open_hours`, `is_open` (bool, indexed), `price_band`.
+6. **`dishes`**: `id` (TEXT PK, `D0001`..`D3000`), `restaurant_id` (TEXT FK -> `restaurants.id`, indexed), `name` (indexed), `veg_type` (`veg` | `egg` | `nonveg`, indexed), `jain_friendly` (bool, indexed), `spice_level` (int, indexed), `allergens` (JSONB), `price` (int, indexed), `prep_minutes` (int), `rating` (indexed).
+7. **`carts`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK -> `users.id` ON DELETE CASCADE), `restaurant_id` (TEXT FK -> `restaurants.id`, nullable), `created_at`, `updated_at`.
+8. **`cart_items`**: `id` (UUID PK), `cart_id` (UUID FK -> `carts.id` ON DELETE CASCADE), `dish_id` (TEXT FK -> `dishes.id`), `quantity` (int CHECK > 0), `UNIQUE(cart_id, dish_id)`.
+9. **`order_confirmations`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id` ON DELETE CASCADE, indexed), `cart_snapshot_hash` (TEXT), `total_amount` (int), `delivery_address_snapshot` (JSONB), `expires_at` (timestamptz), `used_at` (timestamptz, nullable), `invalidated_at` (timestamptz, nullable), `created_at`.
+10. **`orders`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id`, indexed), `restaurant_id` (TEXT FK -> `restaurants.id`), `restaurant_name` (text snapshot), `address_id` (UUID FK -> `addresses.id`, nullable), `delivery_address_snapshot` (JSONB), `status` (indexed), `total_amount` (int), `eta_minutes` (int), `status_updated_at`, `created_at`, `updated_at`.
+11. **`order_items`**: `id` (UUID PK), `order_id` (UUID FK -> `orders.id` ON DELETE CASCADE), `dish_id` (TEXT FK -> `dishes.id`), `dish_name` (text snapshot), `unit_price` (int), `quantity` (int CHECK > 0).
 
 ## D. Order Confirmation
 

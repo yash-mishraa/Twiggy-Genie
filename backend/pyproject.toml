@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.14,<2.0",
     "mcp>=1.2,<2.0",
     "httpx>=0.27,<1.0",
+    "argon2-cffi>=23.1,<26.0",
 ]
 
 [dependency-groups]
@@ -29,9 +30,13 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.mypy]
 python_version = "3.12"
