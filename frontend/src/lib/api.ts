@@ -1,0 +1,244 @@
+import { parseSSEBuffer } from "./sse";
+import {
+  Cart,
+  ConversationSummary,
+  DietType,
+  Order,
+  OrderPreview,
+  SSEFrame,
+  UserProfile,
+} from "./types";
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+
+function authHeaders(token: string): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+async function handleJson<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as {
+        detail?: string | { message?: string };
+      };
+      if (typeof body.detail === "string") message = body.detail;
+      else if (body.detail && typeof body.detail.message === "string") {
+        message = body.detail.message;
+      }
+    } catch {
+      // keep default message
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+export async function createEvalToken(payload: {
+  diet: DietType;
+  allergens: string[];
+  city: string;
+  budget: number | null;
+}): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/api/eval/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ token: string }>(res);
+  return data.token;
+}
+
+export async function registerUser(payload: {
+  email: string;
+  password: string;
+  diet: DietType;
+  allergens: string[];
+  city: string;
+  default_budget: number | null;
+}): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ token: string }>(res);
+  return data.token;
+}
+
+export async function loginUser(email: string, password: string): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await handleJson<{ token: string }>(res);
+  return data.token;
+}
+
+export async function fetchProfile(token: string): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE_URL}/api/me/profile`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<UserProfile>(res);
+}
+
+export async function updateProfile(
+  token: string,
+  payload: Partial<Pick<UserProfile, "diet" | "allergens" | "default_budget">>
+): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE_URL}/api/me/profile`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<UserProfile>(res);
+}
+
+export async function fetchCart(token: string): Promise<Cart> {
+  const res = await fetch(`${API_BASE_URL}/api/cart`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<Cart>(res);
+}
+
+export async function addCartItem(
+  token: string,
+  dishId: string,
+  quantity = 1,
+  replaceCart = false
+): Promise<Cart> {
+  const res = await fetch(`${API_BASE_URL}/api/cart/items`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ dish_id: dishId, quantity, replace_cart: replaceCart }),
+  });
+  return handleJson<Cart>(res);
+}
+
+export async function updateCartItem(
+  token: string,
+  itemId: string,
+  quantity: number
+): Promise<Cart> {
+  const res = await fetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify({ quantity }),
+  });
+  return handleJson<Cart>(res);
+}
+
+export async function removeCartItem(token: string, itemId: string): Promise<Cart> {
+  const res = await fetch(`${API_BASE_URL}/api/cart/items/${itemId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  return handleJson<Cart>(res);
+}
+
+export async function clearCart(token: string): Promise<Cart> {
+  const res = await fetch(`${API_BASE_URL}/api/cart`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  return handleJson<Cart>(res);
+}
+
+export async function previewOrderApi(token: string): Promise<OrderPreview> {
+  const res = await fetch(`${API_BASE_URL}/api/orders/preview`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return handleJson<OrderPreview>(res);
+}
+
+export async function confirmOrderApi(
+  token: string,
+  confirmationId: string,
+  highValueAcknowledged: boolean
+): Promise<Order> {
+  const res = await fetch(`${API_BASE_URL}/api/orders/confirm`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      confirmation_id: confirmationId,
+      high_value_acknowledged: highValueAcknowledged,
+    }),
+  });
+  return handleJson<Order>(res);
+}
+
+export async function listConversations(token: string): Promise<ConversationSummary[]> {
+  const res = await fetch(`${API_BASE_URL}/api/agent/conversations`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<ConversationSummary[]>(res);
+}
+
+export async function getConversationDetail(
+  token: string,
+  conversationId: string
+): Promise<{
+  id: string;
+  title: string;
+  messages: {
+    id: string;
+    role: string;
+    content: string;
+    created_at: string;
+    tool_calls_json?: { id: string; name: string; arguments: Record<string, unknown> }[] | null;
+    tool_results_json?: { id: string; name: string; result: Record<string, unknown> }[] | null;
+  }[];
+}> {
+  const res = await fetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
+    headers: authHeaders(token),
+  });
+  return handleJson(res);
+}
+
+export async function deleteConversation(token: string, conversationId: string): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/api/agent/conversations/${conversationId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`Failed to delete conversation (${res.status})`);
+}
+
+export async function streamAgentChat(
+  token: string,
+  message: string,
+  conversationId: string | null,
+  onEvent: (frame: SSEFrame) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/api/agent/chat`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ message, conversation_id: conversationId }),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    throw new Error(`Chat request failed (${res.status})`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parsed = parseSSEBuffer(buffer);
+    buffer = parsed.remainder;
+    for (const evt of parsed.events) {
+      onEvent(evt);
+    }
+  }
+}

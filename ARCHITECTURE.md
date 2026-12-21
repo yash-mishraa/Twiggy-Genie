@@ -73,6 +73,8 @@ Normalized PostgreSQL schema managed via SQLAlchemy 2.x and Alembic:
 9. **`order_confirmations`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id` ON DELETE CASCADE, indexed), `cart_snapshot_hash` (TEXT), `total_amount` (int), `delivery_address_snapshot` (JSONB), `expires_at` (timestamptz), `used_at` (timestamptz, nullable), `invalidated_at` (timestamptz, nullable), `created_at`.
 10. **`orders`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id`, indexed), `restaurant_id` (TEXT FK -> `restaurants.id`), `restaurant_name` (text snapshot), `address_id` (UUID FK -> `addresses.id`, nullable), `delivery_address_snapshot` (JSONB), `status` (indexed), `total_amount` (int), `eta_minutes` (int), `status_updated_at`, `created_at`, `updated_at`.
 11. **`order_items`**: `id` (UUID PK), `order_id` (UUID FK -> `orders.id` ON DELETE CASCADE), `dish_id` (TEXT FK -> `dishes.id`), `dish_name` (text snapshot), `unit_price` (int), `quantity` (int CHECK > 0).
+12. **`conversations`**: `id` (UUID PK), `user_id` (UUID FK -> `users.id` ON DELETE CASCADE, indexed), `title`, `state_json` (JSONB), `created_at`, `updated_at`.
+13. **`conversation_messages`**: `id` (UUID PK), `conversation_id` (UUID FK -> `conversations.id` ON DELETE CASCADE, indexed), `role`, `content`, `tool_calls_json` (JSONB, nullable), `tool_results_json` (JSONB, nullable), `created_at`.
 
 ## D. Order Confirmation
 

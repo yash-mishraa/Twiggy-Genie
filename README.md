@@ -122,11 +122,36 @@ npx @modelcontextprotocol/inspector
 
 **Confirmation Security**: `preview_order` computes a deterministic SHA-256 `cart_snapshot_hash` and persists a 5-minute single-use `confirmation_id` in PostgreSQL. Any cart or profile change invalidates outstanding confirmations, orders over ₹2,000 require `high_value_acknowledged=true`, and `place_order` consumes the confirmation atomically under `SELECT ... FOR UPDATE`.
 
-### 7. Frontend Setup
+### 7. Genie AI Agent & Frontend Setup
+
+Configure an OpenAI-compatible LLM provider in `.env`:
+
+```bash
+LLM_API_KEY=your_api_key
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_MODEL=google/gemini-2.0-flash-001
+LLM_TIMEOUT_SECONDS=45.0
+```
+
+Start the frontend:
 
 ```bash
 cd frontend && npm install
+npm test
+npm run build
 make frontend-dev
 ```
 
-The frontend runs at `http://localhost:3000`.
+The frontend runs at `http://localhost:3000` (configured via `NEXT_PUBLIC_API_URL=http://localhost:8000`).
+
+#### Streaming Chat API (`POST /api/agent/chat`)
+
+Streams Server-Sent Events (`text/event-stream`):
+`message_start`, `token`, `tool_call_start`, `tool_call_result`, `clarification_required`, `cart_updated`, `order_preview`, `order_placed`, `error`, `message_complete`.
+
+Conversations are persisted in PostgreSQL (`conversations`, `conversation_messages`) and scoped per authenticated user via `GET/DELETE /api/agent/conversations`.
+
+### 8. Deployment Readiness
+
+- **Backend**: Set `ENVIRONMENT=production`, `AUTH_SECRET_KEY`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `MCP_ISSUER_URL`, `MCP_ALLOWED_HOSTS`, `CORS_ORIGINS`, and `LLM_*`. In production, MCP DNS rebinding protection is enabled automatically.
+- **Frontend (Vercel)**: Deploy `frontend/` with `NEXT_PUBLIC_API_URL` pointing to the persistent backend URL.

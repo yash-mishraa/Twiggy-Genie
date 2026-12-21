@@ -1,69 +1,484 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Menu, ShoppingBag } from "lucide-react";
+import { AuthGate } from "@/components/AuthGate";
+import { CartPanel } from "@/components/CartPanel";
+import { ChatWorkspace } from "@/components/ChatWorkspace";
+import { Sidebar } from "@/components/Sidebar";
+import {
+  addCartItem,
+  clearCart,
+  confirmOrderApi,
+  deleteConversation,
+  fetchCart,
+  fetchProfile,
+  getConversationDetail,
+  listConversations,
+  previewOrderApi,
+  removeCartItem,
+  streamAgentChat,
+  updateCartItem,
+  updateProfile,
+} from "@/lib/api";
+import {
+  Cart,
+  ChatMessage,
+  ConversationSummary,
+  DietType,
+  DishSummary,
+  Order,
+  OrderPreview,
+  ToolTrace,
+  UserProfile,
+} from "@/lib/types";
+
+const TOKEN_STORAGE_KEY = "twiggy_genie_token";
+
+function formatTime(iso?: string): string {
+  const date = iso ? new Date(iso) : new Date();
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+export default function HomePage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [cart, setCart] = useState<Cart | null>(null);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pendingPreview, setPendingPreview] = useState<OrderPreview | null>(null);
+  const [streaming, setStreaming] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const loadWorkspace = useCallback(async (authToken: string) => {
+    try {
+      const [prof, userCart, convs] = await Promise.all([
+        fetchProfile(authToken),
+        fetchCart(authToken),
+        listConversations(authToken),
+      ]);
+      setProfile(prof);
+      setCart(userCart);
+      setConversations(convs);
+    } catch {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      setToken(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (saved) {
+      setToken(saved);
+      void loadWorkspace(saved);
+    }
+  }, [loadWorkspace]);
+
+  const handleAuthenticated = (newToken: string) => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+    setToken(newToken);
+    void loadWorkspace(newToken);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setToken(null);
+    setProfile(null);
+    setCart(null);
+    setConversations([]);
+    setMessages([]);
+    setActiveConvId(null);
+    setPendingPreview(null);
+  };
+
+  const handleSelectConversation = async (id: string) => {
+    if (!token) return;
+    setMobileSidebarOpen(false);
+    setError(null);
+    try {
+      const detail = await getConversationDetail(token, id);
+      setActiveConvId(detail.id);
+      setMessages(
+        detail.messages
+          .filter((m) => m.role === "user" || m.role === "assistant")
+          .map((m) => ({
+            id: m.id,
+            role: m.role as "user" | "assistant",
+            content: m.content,
+            timestamp: formatTime(m.created_at),
+            toolTraces: m.tool_results_json?.map((tr) => ({
+              id: tr.id,
+              name: tr.name,
+              description: `Ran ${tr.name}`,
+              result: tr.result,
+              status: "done" as const,
+            })),
+          }))
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load conversation");
+    }
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    if (!token) return;
+    await deleteConversation(token, id);
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    if (activeConvId === id) {
+      setActiveConvId(null);
+      setMessages([]);
+    }
+  };
+
+  const handleSend = async (text: string) => {
+    if (!token || streaming) return;
+    setError(null);
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: text,
+      timestamp: formatTime(),
+    };
+    const assistantId = `assistant-${Date.now()}`;
+    const assistantMsg: ChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      timestamp: formatTime(),
+      toolTraces: [],
+    };
+    setMessages((prev) => [...prev, userMsg, assistantMsg]);
+    setStreaming(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      await streamAgentChat(
+        token,
+        text,
+        activeConvId,
+        (frame) => {
+          if (frame.event === "message_start" && typeof frame.data.conversation_id === "string") {
+            setActiveConvId(frame.data.conversation_id);
+          } else if (frame.event === "token" && typeof frame.data.text === "string") {
+            const delta = frame.data.text;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + delta } : m))
+            );
+          } else if (frame.event === "tool_call_start") {
+            const trace: ToolTrace = {
+              id: String(frame.data.id ?? Date.now()),
+              name: String(frame.data.name ?? "tool"),
+              description: String(frame.data.description ?? "Running tool..."),
+              arguments: (frame.data.arguments as Record<string, unknown>) ?? {},
+              status: "running",
+            };
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, toolTraces: [...(m.toolTraces ?? []), trace] }
+                  : m
+              )
+            );
+          } else if (frame.event === "tool_call_result") {
+            const callId = String(frame.data.id ?? "");
+            const toolName = String(frame.data.name ?? "");
+            const result = (frame.data.result as Record<string, unknown>) ?? {};
+            const hasError = "error" in result;
+            const dishes =
+              toolName === "search_restaurants" && Array.isArray(result.items)
+                ? (result.items as DishSummary[])
+                : undefined;
+
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== assistantId) return m;
+                return {
+                  ...m,
+                  dishes: dishes ?? m.dishes,
+                  toolTraces: m.toolTraces?.map((t) =>
+                    t.id === callId
+                      ? { ...t, result, status: hasError ? "error" : "done" }
+                      : t
+                  ),
+                };
+              })
+            );
+          } else if (frame.event === "cart_updated") {
+            void fetchCart(token).then(setCart).catch(() => undefined);
+            setPendingPreview(null);
+          } else if (frame.event === "order_preview") {
+            const preview = frame.data as unknown as OrderPreview;
+            setPendingPreview(preview);
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, preview } : m))
+            );
+          } else if (frame.event === "order_placed") {
+            const order = frame.data as unknown as Order;
+            setPendingPreview(null);
+            void fetchCart(token).then(setCart).catch(() => undefined);
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, orderPlaced: order } : m))
+            );
+          } else if (frame.event === "error") {
+            setError(String(frame.data.message ?? "Agent error"));
+          }
+        },
+        controller.signal
+      );
+      const convs = await listConversations(token);
+      setConversations(convs);
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        setError(err instanceof Error ? err.message : "Streaming failed");
+      }
+    } finally {
+      setStreaming(false);
+      abortRef.current = null;
+    }
+  };
+
+  const handleAddDish = async (dishId: string) => {
+    if (!token) return;
+    setCartBusy(true);
+    setError(null);
+    try {
+      const updated = await addCartItem(token, dishId, 1, false);
+      setCart(updated);
+      setPendingPreview(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to add item";
+      if (msg.includes("replace_cart=true")) {
+        if (window.confirm(`${msg}\n\nReplace your current cart with this restaurant?`)) {
+          const replaced = await addCartItem(token, dishId, 1, true);
+          setCart(replaced);
+          setPendingPreview(null);
+          return;
+        }
+      }
+      setError(msg);
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleUpdateQty = async (itemId: string, qty: number) => {
+    if (!token) return;
+    setCartBusy(true);
+    setError(null);
+    try {
+      setCart(await updateCartItem(token, itemId, qty));
+      setPendingPreview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update quantity");
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleRemoveItem = async (itemId: string) => {
+    if (!token) return;
+    setCartBusy(true);
+    try {
+      setCart(await removeCartItem(token, itemId));
+      setPendingPreview(null);
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleClearCart = async () => {
+    if (!token) return;
+    setCartBusy(true);
+    try {
+      setCart(await clearCart(token));
+      setPendingPreview(null);
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handlePreviewOrder = async () => {
+    if (!token) return;
+    setCartBusy(true);
+    setError(null);
+    try {
+      const preview = await previewOrderApi(token);
+      setPendingPreview(preview);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `preview-${Date.now()}`,
+          role: "assistant",
+          content: `Here is your order preview from ${preview.restaurant_name}. Please confirm to place the order.`,
+          timestamp: formatTime(),
+          preview,
+        },
+      ]);
+      setMobileCartOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not preview order");
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleConfirmOrder = async (confirmationId: string, highValueAck: boolean) => {
+    if (!token) return;
+    setError(null);
+    try {
+      const order = await confirmOrderApi(token, confirmationId, highValueAck);
+      setPendingPreview(null);
+      setCart(await fetchCart(token));
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `order-${Date.now()}`,
+          role: "assistant",
+          content: `Order ${order.id} placed successfully!`,
+          timestamp: formatTime(),
+          orderPlaced: order,
+        },
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Order confirmation failed");
+    }
+  };
+
+  const handleUpdateProfile = async (payload: {
+    diet: DietType;
+    allergens: string[];
+    default_budget: number | null;
+  }) => {
+    if (!token) return;
+    const updated = await updateProfile(token, payload);
+    setProfile(updated);
+    setPendingPreview(null);
+  };
+
+  if (!token) {
+    return <AuthGate onAuthenticated={handleAuthenticated} />;
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="h-screen flex overflow-hidden bg-slate-50">
+      <div className="hidden lg:block w-68 shrink-0">
+        <Sidebar
+          conversations={conversations}
+          activeConversationId={activeConvId}
+          profile={profile}
+          onNewConversation={() => {
+            setActiveConvId(null);
+            setMessages([]);
+            setError(null);
+          }}
+          onSelectConversation={handleSelectConversation}
+          onDeleteConversation={handleDeleteConversation}
+          onUpdateProfile={handleUpdateProfile}
+          onLogout={handleLogout}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </div>
+
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div className="w-72 h-full">
+            <Sidebar
+              conversations={conversations}
+              activeConversationId={activeConvId}
+              profile={profile}
+              onNewConversation={() => {
+                setActiveConvId(null);
+                setMessages([]);
+                setMobileSidebarOpen(false);
+              }}
+              onSelectConversation={handleSelectConversation}
+              onDeleteConversation={handleDeleteConversation}
+              onUpdateProfile={handleUpdateProfile}
+              onLogout={handleLogout}
+              onCloseMobile={() => setMobileSidebarOpen(false)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          <div className="flex-1 bg-slate-900/50" onClick={() => setMobileSidebarOpen(false)} />
         </div>
+      )}
+
+      <main className="flex-1 flex flex-col min-w-0">
+        <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h1 className="font-bold text-slate-900 text-sm sm:text-base">Twiggy Genie</h1>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Open cart"
+            onClick={() => setMobileCartOpen(true)}
+            className="lg:hidden relative p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+          >
+            <ShoppingBag className="h-5 w-5" />
+            {cart && cart.items.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">
+                {cart.items.reduce((acc, i) => acc + i.quantity, 0)}
+              </span>
+            )}
+          </button>
+        </header>
+
+        <ChatWorkspace
+          messages={messages}
+          streaming={streaming}
+          error={error}
+          onSend={handleSend}
+          onStop={() => abortRef.current?.abort()}
+          onAddDish={handleAddDish}
+          onConfirmOrder={handleConfirmOrder}
+        />
       </main>
+
+      <div className="hidden lg:block w-80 shrink-0">
+        <CartPanel
+          cart={cart}
+          profile={profile}
+          pendingPreview={pendingPreview}
+          onUpdateQuantity={handleUpdateQty}
+          onRemoveItem={handleRemoveItem}
+          onClearCart={handleClearCart}
+          onPreviewOrder={handlePreviewOrder}
+          busy={cartBusy}
+        />
+      </div>
+
+      {mobileCartOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex justify-end">
+          <div className="flex-1 bg-slate-900/50" onClick={() => setMobileCartOpen(false)} />
+          <div className="w-80 max-w-[90vw] h-full">
+            <CartPanel
+              cart={cart}
+              profile={profile}
+              pendingPreview={pendingPreview}
+              onUpdateQuantity={handleUpdateQty}
+              onRemoveItem={handleRemoveItem}
+              onClearCart={handleClearCart}
+              onPreviewOrder={handlePreviewOrder}
+              busy={cartBusy}
+              onCloseMobile={() => setMobileCartOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

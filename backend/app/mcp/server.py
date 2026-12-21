@@ -11,6 +11,7 @@ from pydantic import AnyHttpUrl, Field
 
 from app.commerce.errors import CommerceError
 from app.commerce.guardrails import is_dish_diet_eligible
+from app.core.config import settings
 from app.mcp.auth import TwiggyTokenVerifier, get_mcp_session, resolve_mcp_user
 from app.mcp.schemas import (
     CartResult,
@@ -40,11 +41,18 @@ mcp_server = FastMCP(
     streamable_http_path="/mcp",
     token_verifier=TwiggyTokenVerifier(),
     auth=AuthSettings(
-        issuer_url=AnyHttpUrl("http://localhost:8000"),
-        resource_server_url=None,
-        validate_token_resource=False,
+        issuer_url=AnyHttpUrl(settings.mcp_issuer_url),
+        resource_server_url=(
+            AnyHttpUrl(settings.mcp_resource_server_url)
+            if settings.mcp_resource_server_url
+            else None
+        ),
+        validate_token_resource=bool(settings.mcp_resource_server_url),
     ),
-    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=settings.dns_rebinding_protection_enabled,
+        allowed_hosts=settings.mcp_allowed_hosts,
+    ),
 )
 
 

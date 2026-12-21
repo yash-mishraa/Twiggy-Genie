@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes_agent import router as agent_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_cart import router as cart_router
 from app.api.routes_catalog import router as catalog_router
@@ -37,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(agent_router)
 app.include_router(catalog_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
