@@ -175,7 +175,6 @@ GitHub Actions CI (`.github/workflows/ci.yml`) runs:
 - **Backend**: `validate_dataset.py`, Alembic migrations, `seed_db.py`, `pytest` (including all 120 eval scenarios), `ruff`, `mypy --strict`, and `python -m app.evals`.
 - **Frontend**: `npm test` (Vitest), `npm run lint` (ESLint), `npx tsc --noEmit`, and `npm run build`.
 
-### 10. Deployment Readiness
+### 10. Production Operations & Deployment Readiness
 
-- **Backend**: Set `ENVIRONMENT=production`, `AUTH_SECRET_KEY`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `MCP_ISSUER_URL`, `MCP_ALLOWED_HOSTS`, `CORS_ORIGINS`, and `LLM_*`. In production, MCP DNS rebinding protection is enabled automatically.
-- **Frontend (Vercel)**: Deploy `frontend/` with `NEXT_PUBLIC_API_URL` pointing to the persistent backend URL.
+See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the complete production configuration reference, database pooling, backup/restore, Docker builds (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.prod.yml`), `/health` & `/ready` probes, LLM smoke test (`uv run python -m app.agent.smoke`), and rate-limiting constraints.

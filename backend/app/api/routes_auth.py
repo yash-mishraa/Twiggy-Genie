@@ -30,6 +30,16 @@ from app.services.auth_service import (
 
 router = APIRouter(tags=["auth"])
 _eval_limiter = SlidingWindowRateLimiter(max_requests=settings.eval_rate_limit_per_minute)
+_auth_limiter = SlidingWindowRateLimiter(max_requests=settings.auth_rate_limit_per_minute)
+
+
+def _enforce_auth_rate_limit(request: Request) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    if not _auth_limiter.allow(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Authentication rate limit exceeded",
+        )
 
 
 @router.post(
@@ -44,6 +54,11 @@ def issue_eval_token(
     db: Session = Depends(get_db),
 ) -> EvalTokenResponse:
     """Provision a fresh evaluation user with the requested profile and return a bearer token."""
+    if not settings.eval_endpoint_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Evaluation token endpoint is disabled in this environment",
+        )
     client_ip = request.client.host if request.client else "unknown"
     if not _eval_limiter.allow(client_ip):
         raise HTTPException(
@@ -59,15 +74,25 @@ def issue_eval_token(
     response_model=AuthTokenResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
+def register(
+    payload: RegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> AuthTokenResponse:
     """Register a standard user account with Argon2id password hashing."""
+    _enforce_auth_rate_limit(request)
     user, token = register_user(db, payload)
     return AuthTokenResponse(token=token, user_id=user.id)
 
 
 @router.post("/api/auth/login", response_model=AuthTokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
+def login(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> AuthTokenResponse:
     """Authenticate an email/password account and issue a bearer token."""
+    _enforce_auth_rate_limit(request)
     user, token = login_user(db, payload.email, payload.password)
     return AuthTokenResponse(token=token, user_id=user.id)
 

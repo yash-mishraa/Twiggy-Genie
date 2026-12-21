@@ -14,6 +14,7 @@ from app.agent.state import (
 )
 from app.api.deps import get_current_user
 from app.core.config import settings
+from app.core.logging import correlation_id_var
 from app.core.security import SlidingWindowRateLimiter
 from app.db.session import get_db
 from app.models.user import User
@@ -52,6 +53,7 @@ async def chat_stream(
             provider=provider,
             message=payload.message,
             conversation_id=payload.conversation_id,
+            correlation_id=correlation_id_var.get(),
         ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
