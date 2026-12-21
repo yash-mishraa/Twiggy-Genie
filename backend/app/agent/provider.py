@@ -1,10 +1,12 @@
 import asyncio
+import logging
 import random
 from collections.abc import AsyncIterator
 from typing import Any, Protocol
 
 from openai import (
     APIConnectionError,
+    APIError,
     APITimeoutError,
     AsyncOpenAI,
     InternalServerError,
@@ -22,6 +24,10 @@ class LLMConfigurationError(RuntimeError):
 
 class LLMProviderError(RuntimeError):
     """Raised when the upstream LLM provider fails or times out."""
+
+
+class _EmptyLLMResponseError(RuntimeError):
+    """Internal sentinel for transient empty streams that should be retried."""
 
 
 class LLMProvider(Protocol):
@@ -95,6 +101,8 @@ class OpenAICompatibleProvider:
                         if choice.finish_reason:
                             finish_reason = choice.finish_reason
                         delta = choice.delta
+                        if delta is None:
+                            continue
                         if delta.content:
                             emitted_any = True
                             yield LLMStreamChunk(text_delta=delta.content)
@@ -122,22 +130,37 @@ class OpenAICompatibleProvider:
                         if entry["name"]
                     ]
                     if not emitted_any and not final_calls:
-                        raise LLMProviderError("LLM provider returned an empty response")
+                        raise _EmptyLLMResponseError("LLM provider returned an empty response")
                     yield LLMStreamChunk(tool_calls=final_calls, finish_reason=finish_reason)
                     return
                 except (
+                    APIError,
                     APITimeoutError,
                     APIConnectionError,
                     RateLimitError,
                     InternalServerError,
+                    _EmptyLLMResponseError,
                 ) as exc:
+                    logging.getLogger("twiggy.agent").warning(
+                        "LLM stream attempt %s/%s failed (%s): %s",
+                        attempt + 1,
+                        self.max_retries + 1,
+                        type(exc).__name__,
+                        str(exc)[:200],
+                    )
                     if emitted_any or attempt >= self.max_retries:
-                        raise LLMProviderError(
-                            "LLM provider is temporarily unavailable; please retry."
-                        ) from exc
+                        msg = (
+                            "LLM provider returned an empty response; please retry."
+                            if isinstance(exc, _EmptyLLMResponseError)
+                            else "LLM provider is temporarily unavailable; please retry."
+                        )
+                        raise LLMProviderError(msg) from exc
                     jitter = random.uniform(0.0, self.base_backoff_seconds * 0.5)
                     await asyncio.sleep(self.base_backoff_seconds * (2**attempt) + jitter)
                 except OpenAIError as exc:
+                    logging.getLogger("twiggy.agent").warning(
+                        "LLM OpenAIError (%s): %s", type(exc).__name__, str(exc)[:200]
+                    )
                     raise LLMProviderError("LLM provider returned an error") from exc
         finally:
             await client.close()

@@ -66,7 +66,13 @@ def build_state_summary(db: Session, user: User, conv: Conversation) -> str:
     conf_state = conv.state_json.get("confirmation_state", ConfirmationState.NONE)
     pending_cid = conv.state_json.get("pending_confirmation_id")
     pending_hv = conv.state_json.get("pending_high_value")
+    default_city = (
+        next((a.city for a in user.addresses if a.is_default), None)
+        or (user.addresses[0].city if user.addresses else None)
+        or "unknown"
+    )
     return (
+        f"- Delivery city: {default_city}\n"
         f"- Active cart: {cart_summary}\n"
         f"- Confirmation state: {conf_state}\n"
         f"- Pending confirmation_id: {pending_cid or 'none'}\n"
@@ -147,6 +153,7 @@ def append_message(
         tool_results_json=tool_results,
     )
     db.add(msg)
+    conv.messages.append(msg)
     return msg
 
 

@@ -306,6 +306,7 @@ export async function streamAgentChat(
   const decoder = new TextDecoder();
   let buffer = "";
   let receivedComplete = false;
+  let receivedError = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -315,6 +316,7 @@ export async function streamAgentChat(
     buffer = parsed.remainder;
     for (const evt of parsed.events) {
       if (evt.event === "message_complete") receivedComplete = true;
+      if (evt.event === "error") receivedError = true;
       onEvent(evt);
     }
   }
@@ -322,10 +324,11 @@ export async function streamAgentChat(
     const tail = parseSSEBuffer(`${buffer}\n\n`);
     for (const evt of tail.events) {
       if (evt.event === "message_complete") receivedComplete = true;
+      if (evt.event === "error") receivedError = true;
       onEvent(evt);
     }
   }
-  if (!receivedComplete) {
+  if (!receivedComplete && !receivedError) {
     onEvent({
       event: "error",
       data: { code: "STREAM_INTERRUPTED", message: "Response stream ended unexpectedly." },

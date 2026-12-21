@@ -316,3 +316,31 @@ def test_agent_prompt_injection_and_clarification_and_missing_key(
         assert "LLM_API_KEY" in err["message"]
     finally:
         app.dependency_overrides.pop(get_llm_provider, None)
+
+
+def test_multi_turn_includes_latest_user_message_in_llm_history(client: TestClient) -> None:
+    headers = _eval_headers(client, diet="veg", allergens=[], budget=600)
+    seen_calls: list[list[dict[str, Any]]] = []
+
+    class RecordingProvider:
+        async def stream_chat(
+            self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        ) -> AsyncIterator[LLMStreamChunk]:
+            seen_calls.append(messages)
+            yield LLMStreamChunk(text_delta=f"Reply {len(seen_calls)}")
+
+    app.dependency_overrides[get_llm_provider] = lambda: RecordingProvider()
+    try:
+        r1 = client.post("/api/agent/chat", json={"message": "First turn"}, headers=headers)
+        conv_id = next(
+            d["conversation_id"] for ev, d in _parse_sse(r1.text) if ev == "message_start"
+        )
+        client.post(
+            "/api/agent/chat",
+            json={"conversation_id": conv_id, "message": "Second turn"},
+            headers=headers,
+        )
+        assert len(seen_calls) == 2
+        assert seen_calls[1][-1] == {"role": "user", "content": "Second turn"}
+    finally:
+        app.dependency_overrides.pop(get_llm_provider, None)

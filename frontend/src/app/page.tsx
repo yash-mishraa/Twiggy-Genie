@@ -193,7 +193,7 @@ export default function HomePage() {
     }
   };
 
-  const handleSend = async (text: string) => {
+  const handleSend = async (text: string, isRetry = false) => {
     if (!token || streaming) return;
     setLastPrompt(text);
     setActiveTab("chat");
@@ -212,7 +212,21 @@ export default function HomePage() {
       timestamp: formatTime(),
       toolTraces: [],
     };
-    setMessages((prev) => [...prev, userMsg, assistantMsg]);
+    setMessages((prev) => {
+      if (isRetry && prev.length >= 2) {
+        const last = prev[prev.length - 1];
+        const prevUser = prev[prev.length - 2];
+        if (
+          last.role === "assistant" &&
+          !last.content &&
+          prevUser.role === "user" &&
+          prevUser.content === text
+        ) {
+          return [...prev.slice(0, -1), assistantMsg];
+        }
+      }
+      return [...prev, userMsg, assistantMsg];
+    });
     setStreaming(true);
 
     const controller = new AbortController();
@@ -610,7 +624,7 @@ export default function HomePage() {
             loadingHistory={loadingHistory}
             error={error}
             onSend={handleSend}
-            onRetry={lastPrompt ? () => void handleSend(lastPrompt) : undefined}
+            onRetry={lastPrompt ? () => void handleSend(lastPrompt, true) : undefined}
             onStop={() => abortRef.current?.abort()}
             onAddDish={handleAddDish}
             onConfirmOrder={handleConfirmOrder}
