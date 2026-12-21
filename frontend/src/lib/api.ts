@@ -21,11 +21,12 @@ function authHeaders(token: string): HeadersInit {
 
 async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
-    return await safeFetch(input, init);
+    return await fetch(input, init);
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
+    const target = API_BASE_URL || "same-origin /api";
     throw new Error(
-      `Unable to reach Twiggy Genie API at ${API_BASE_URL}. Please ensure the backend server is running.`
+      `Unable to reach Twiggy Genie API at ${target}. Please ensure the backend server is running.`
     );
   }
 }
