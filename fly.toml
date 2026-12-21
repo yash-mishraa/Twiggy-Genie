@@ -1,5 +1,5 @@
 app = "twiggy-genie-api"
-primary_region = "dub"
+primary_region = "lhr"
 
 [build]
   dockerfile = "backend/Dockerfile"
