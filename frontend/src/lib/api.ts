@@ -92,14 +92,15 @@ export async function loginUser(email: string, password: string): Promise<string
   return data.token;
 }
 
-export async function logoutUser(token: string): Promise<void> {
+export async function logoutUser(token: string): Promise<{ revoked: boolean }> {
   try {
-    await safeFetch(`${API_BASE_URL}/api/auth/logout`, {
+    const res = await safeFetch(`${API_BASE_URL}/api/auth/logout`, {
       method: "POST",
       headers: authHeaders(token),
     });
+    return { revoked: res.ok };
   } catch {
-    // Best-effort revocation if backend is unreachable
+    return { revoked: false };
   }
 }
 

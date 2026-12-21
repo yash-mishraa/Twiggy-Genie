@@ -214,3 +214,37 @@ def test_agent_set_quantity_and_remove_item_and_full_lifecycle(
         assert fetched_order.json()["total_amount"] == orig_price
     finally:
         app.dependency_overrides.pop(get_llm_provider, None)
+
+
+def test_cart_set_zero_resets_restaurant_and_failed_update_preserves_cart(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.services.auth_service import authenticate_bearer_token
+    from app.services.cart_service import set_cart_dish_quantity
+
+    tok = client.post(
+        "/api/eval/token",
+        json={"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 800},
+    ).json()["token"]
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    # Add D0001 (₹343)
+    res_add = client.post(
+        "/api/cart/items", json={"dish_id": "D0001", "quantity": 1}, headers=headers
+    )
+    assert res_add.status_code == 200
+    assert res_add.json()["restaurant_id"] == "R001"
+
+    # Attempt PATCH exceeding ₹800 budget -> rejected, cart stays qty=1
+    item_id = res_add.json()["items"][0]["id"]
+    over_budget = client.patch(
+        f"/api/cart/items/{item_id}", json={"quantity": 10}, headers=headers
+    )
+    assert over_budget.status_code == 422
+    assert client.get("/api/cart", headers=headers).json()["items"][0]["quantity"] == 1
+
+    # Setting quantity=0 via set_cart_dish_quantity removes item & resets restaurant_id
+    user = authenticate_bearer_token(db_session, tok)
+    cleared = set_cart_dish_quantity(db_session, user, dish_id="D0001", quantity=0)
+    assert cleared.restaurant_id is None
+    assert cleared.items == []

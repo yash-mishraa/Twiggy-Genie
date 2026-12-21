@@ -165,7 +165,11 @@ def add_cart_item(
 
     db.flush()
     projected = _serialize_cart(db, user, cart)
-    enforce_budget(projected.total_amount, user.profile.default_budget)
+    try:
+        enforce_budget(projected.total_amount, user.profile.default_budget)
+    except CommerceError:
+        db.rollback()
+        raise
     invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(cart)
@@ -191,7 +195,11 @@ def update_cart_item(db: Session, user: User, item_id: uuid.UUID, quantity: int)
     item.quantity = quantity
     db.flush()
     projected = _serialize_cart(db, user, cart)
-    enforce_budget(projected.total_amount, user.profile.default_budget)
+    try:
+        enforce_budget(projected.total_amount, user.profile.default_budget)
+    except CommerceError:
+        db.rollback()
+        raise
     invalidate_user_confirmations(db, user.id)
     db.commit()
     db.refresh(cart)

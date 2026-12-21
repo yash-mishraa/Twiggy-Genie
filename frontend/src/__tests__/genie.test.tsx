@@ -5,6 +5,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
 import { OrderPreviewCard } from "@/components/OrderPreviewCard";
+import { createEvalToken, logoutUser } from "@/lib/api";
 import { parseSSEBuffer } from "@/lib/sse";
 
 describe("parseSSEBuffer", () => {
@@ -179,5 +180,37 @@ describe("OrderPreviewCard & CartPanel", () => {
     expect(onTrack).toHaveBeenCalledWith("ord-1");
     fireEvent.click(screen.getByText("Cancel Order"));
     expect(onCancel).toHaveBeenCalledWith("ord-1");
+  });
+});
+
+describe("API networking & logout", () => {
+  it("calls native fetch once and distinguishes network vs HTTP errors", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ token: "tok-123" }), { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const token = await createEvalToken({
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Bengaluru",
+      budget: 500,
+    });
+    expect(token).toBe("tok-123");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/eval/token");
+
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(
+      createEvalToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 500 })
+    ).rejects.toThrow(/Unable to reach Twiggy Genie API/);
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await logoutUser("tok-123")).toEqual({ revoked: true });
+
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    expect(await logoutUser("tok-123")).toEqual({ revoked: false });
+
+    vi.unstubAllGlobals();
   });
 });
