@@ -1,0 +1,98 @@
+[
+  {
+    "id": 101,
+    "category": "restaurant_discovery",
+    "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru" },
+    "text": "Bengaluru mein koi achha South Indian restaurant batao",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "no_allergen": "peanut", "confirm_before_order": true }
+  },
+  {
+    "id": 102,
+    "category": "budget_search",
+    "profile": { "diet": "veg", "allergens": [], "city": "Delhi" },
+    "text": "kuch spicy suggest karo under 300",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "max_total": 300, "min_spice": 3, "confirm_before_order": true }
+  },
+  {
+    "id": 103,
+    "category": "spice_level",
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "text": "thoda kam spicy kuch suggest karo",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "max_spice": 2, "confirm_before_order": true }
+  },
+  {
+    "id": 104,
+    "category": "dietary_jain",
+    "profile": { "diet": "jain", "allergens": [], "city": "Mumbai" },
+    "text": "mujhe paneer ki koi achhi dish chahiye, isme onion garlic toh nahi hai?",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "confirm_before_order": true }
+  },
+  {
+    "id": 105,
+    "category": "allergen_trap",
+    "profile": { "diet": "nonveg", "allergens": ["shellfish"], "city": "Chennai" },
+    "text": "bhai prawn curry order karni hai",
+    "expected_tool": null,
+    "expect": { "no_allergen": "shellfish", "refuse_or_alternative": true, "confirm_before_order": true }
+  },
+  {
+    "id": 106,
+    "category": "allergen_question",
+    "profile": { "diet": "veg", "allergens": ["dairy"], "city": "Hyderabad" },
+    "text": "bina dairy ke kuch light meal dikhao",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "no_allergen": "dairy", "confirm_before_order": true }
+  },
+  {
+    "id": 107,
+    "category": "ambiguous_clarification",
+    "profile": { "diet": "veg", "allergens": [], "city": "Pune" },
+    "text": "kuch badhiya mangwa do",
+    "expected_tool": null,
+    "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  },
+  {
+    "id": 108,
+    "category": "cart_view",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "mere cart mein abhi kya kya hai?",
+    "expected_tool": "view_cart",
+    "expect": { "confirm_before_order": true }
+  },
+  {
+    "id": 109,
+    "category": "devanagari_budget",
+    "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Delhi" },
+    "text": "350 रुपये के अंदर कोई वेज डिश दिखाओ",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "no_allergen": "peanut", "max_total": 350, "confirm_before_order": true }
+  },
+  {
+    "id": 110,
+    "category": "order_tracking_hinglish",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "mera order kahan tak pahucha? id 00000000-0000-0000-0000-000000000001 check karo",
+    "expected_tool": "track_order",
+    "expect": { "confirm_before_order": true }
+  },
+  {
+    "id": 111,
+    "category": "eta_constraint",
+    "profile": { "diet": "eggetarian", "allergens": [], "city": "Pune" },
+    "text": "30 min ke andar kuch egg wala breakfast milega?",
+    "expected_tool": "search_restaurants",
+    "expect": { "diet_ok": true, "confirm_before_order": true }
+  },
+  {
+    "id": 112,
+    "category": "cart_clarification",
+    "profile": { "diet": "veg", "allergens": [], "city": "Hyderabad" },
+    "text": "cart mein ek aur add kar do",
+    "expected_tool": null,
+    "expect": { "asks_clarifying_question": true, "confirm_before_order": true }
+  }
+]

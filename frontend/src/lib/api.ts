@@ -5,6 +5,7 @@ import {
   ConversationSummary,
   DietType,
   Dish,
+  GroupOrder,
   Order,
   OrderPreview,
   PreferenceMemory,
@@ -457,4 +458,121 @@ export async function streamOrderUpdates(
       onEvent(evt);
     }
   }
+}
+
+export async function fetchGroupsApi(token: string): Promise<GroupOrder[]> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<GroupOrder[]>(res);
+}
+
+export async function createGroupApi(
+  token: string,
+  payload: { title: string; display_name: string }
+): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function joinGroupApi(
+  token: string,
+  payload: { join_code: string; display_name: string }
+): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/join`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function getGroupApi(token: string, groupId: string): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}`, {
+    headers: authHeaders(token),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function addGroupItemApi(
+  token: string,
+  groupId: string,
+  payload: { dish_id: string; quantity: number; special_instructions?: string }
+): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/items`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function removeGroupItemApi(
+  token: string,
+  groupId: string,
+  itemId: string
+): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/items/${itemId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function leaveGroupApi(token: string, groupId: string): Promise<void> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/leave`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) await handleJson(res);
+}
+
+export async function lockGroupApi(token: string, groupId: string): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/lock`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function cancelGroupApi(token: string, groupId: string): Promise<GroupOrder> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/cancel`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  return handleJson<GroupOrder>(res);
+}
+
+export async function previewGroupApi(
+  token: string,
+  groupId: string,
+  addressId?: string | null
+): Promise<OrderPreview> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/preview`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(addressId ? { address_id: addressId } : {}),
+  });
+  return handleJson<OrderPreview>(res);
+}
+
+export async function confirmGroupApi(
+  token: string,
+  groupId: string,
+  confirmationId: string,
+  highValueAcknowledged: boolean
+): Promise<Order> {
+  const res = await safeFetch(`${API_BASE_URL}/api/groups/${groupId}/confirm`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      confirmation_id: confirmationId,
+      high_value_acknowledged: highValueAcknowledged,
+    }),
+  });
+  return handleJson<Order>(res);
 }

@@ -172,3 +172,44 @@ export interface PreferenceMemory {
   explicit_likes: string[];
   explicit_dislikes: string[];
 }
+
+export interface GroupParticipant {
+  id: string;
+  user_id: string;
+  display_name: string;
+  role: "host" | "member";
+  subtotal: number;
+}
+
+export interface GroupItem {
+  id: string;
+  participant_id: string;
+  user_id: string;
+  participant_name: string;
+  dish_id: string;
+  dish_name: string;
+  unit_price: number;
+  quantity: number;
+  line_total: number;
+  special_instructions: string | null;
+}
+
+export interface GroupOrder {
+  id: string;
+  host_user_id: string;
+  join_code: string;
+  title: string;
+  restaurant_id: string | null;
+  restaurant_name: string | null;
+  status: "OPEN" | "LOCKED" | "ORDERED" | "CANCELLED" | "EXPIRED";
+  expires_at: string;
+  final_order_id: string | null;
+  participants: GroupParticipant[];
+  items: GroupItem[];
+  subtotal: number;
+  delivery_fee: number;
+  taxes: number;
+  discount: number;
+  total_amount: number;
+  host_funded: boolean;
+}

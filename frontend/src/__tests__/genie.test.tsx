@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AuthGate } from "@/components/AuthGate";
 import { CartPanel } from "@/components/CartPanel";
@@ -454,5 +454,81 @@ describe("Address management and preference memory UI", () => {
     expect(screen.getByText(/South Indian/i)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Clear Memory"));
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("Voice I/O and GroupOrderPanel UI", () => {
+  it("supports voice input transcription, permission error handling, and voice reply toggle", () => {
+    const startSpy = vi.fn();
+    const latest: {
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: ((e: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+    } = { onresult: null, onerror: null, onend: null };
+
+    class MockSR {
+      lang = "";
+      interimResults = false;
+      set onresult(
+        fn: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+      ) {
+        latest.onresult = fn;
+      }
+      set onerror(fn: ((e: { error?: string }) => void) | null) {
+        latest.onerror = fn;
+      }
+      set onend(fn: (() => void) | null) {
+        latest.onend = fn;
+      }
+      start = () => {
+        startSpy();
+      };
+      stop = vi.fn();
+      abort = vi.fn();
+    }
+    vi.stubGlobal("SpeechRecognition", MockSR);
+    const speakSpy = vi.fn();
+    const cancelSpy = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak: speakSpy, cancel: cancelSpy });
+    vi.stubGlobal("SpeechSynthesisUtterance", function (this: { text: string }, text: string) {
+      this.text = text;
+    });
+
+    render(
+      <ChatWorkspace
+        messages={[
+          { id: "m1", role: "assistant", content: "Kya khana pasand karoge?", timestamp: "12:00" },
+        ]}
+        streaming={false}
+        error={null}
+        onSend={vi.fn()}
+        onStop={vi.fn()}
+        onAddDish={vi.fn()}
+        onConfirmOrder={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Start voice input"));
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    act(() => {
+      latest.onresult?.({ results: [[{ transcript: "kuch spicy under 300" }]] });
+      latest.onend?.();
+    });
+    expect(screen.getByPlaceholderText(/Ask Genie/i)).toHaveValue("kuch spicy under 300");
+
+    // Permission error handling
+    fireEvent.click(screen.getByLabelText("Start voice input"));
+    act(() => {
+      latest.onerror?.({ error: "not-allowed" });
+    });
+    expect(screen.getByText(/Microphone permission denied/i)).toBeInTheDocument();
+
+    // Voice replies toggle speaks once
+    fireEvent.click(screen.getByText(/Voice Replies: Off/i));
+    expect(screen.getByText(/Voice Replies: On/i)).toBeInTheDocument();
+    expect(speakSpy).toHaveBeenCalledTimes(1);
+
+    vi.unstubAllGlobals();
   });
 });

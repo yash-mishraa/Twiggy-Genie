@@ -12,6 +12,7 @@ from app.commerce.errors import CommerceError
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.user import User
 from app.services.cart_service import get_cart
+from app.services.context_service import build_time_weather_context
 from app.services.preference_service import (
     format_preference_context,
     get_or_create_preference_memory,
@@ -70,15 +71,21 @@ def build_state_summary(db: Session, user: User, conv: Conversation) -> str:
     conf_state = conv.state_json.get("confirmation_state", ConfirmationState.NONE)
     pending_cid = conv.state_json.get("pending_confirmation_id")
     pending_hv = conv.state_json.get("pending_high_value")
-    default_city = (
-        next((a.city for a in user.addresses if a.is_default), None)
-        or (user.addresses[0].city if user.addresses else None)
-        or "unknown"
+    default_addr = (
+        next((a for a in user.addresses if a.is_default), None)
+        or (user.addresses[0] if user.addresses else None)
+    )
+    default_city = default_addr.city if default_addr else "Bengaluru"
+    time_weather = build_time_weather_context(
+        default_city,
+        default_addr.latitude if default_addr else None,
+        default_addr.longitude if default_addr else None,
     )
     pref_mem = get_or_create_preference_memory(db, user)
     pref_summary = format_preference_context(pref_mem)
     return (
         f"- Delivery city: {default_city}\n"
+        f"{time_weather}\n"
         f"- Active cart: {cart_summary}\n"
         f"- Preference memory (soft hints only): {pref_summary}\n"
         f"- Confirmation state: {conf_state}\n"

@@ -45,11 +45,120 @@ export function ChatWorkspace({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const spokenIdsRef = useRef<Set<string>>(new Set());
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, streaming]);
+
+  useEffect(() => {
+    if (!voiceReplyEnabled || streaming || typeof window === "undefined") return;
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const last = [...messages]
+      .reverse()
+      .find((m) => m.role === "assistant" && m.content.trim() && !m.id.startsWith("status-"));
+    if (!last || spokenIdsRef.current.has(last.id)) return;
+    spokenIdsRef.current.add(last.id);
+    const plain = last.content.replace(/[*_`#>-]/g, " ").replace(/\s+/g, " ").trim();
+    if (!plain) return;
+    const utter = new SpeechSynthesisUtterance(plain);
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    synth.cancel();
+    synth.speak(utter);
+  }, [messages, streaming, voiceReplyEnabled]);
+
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  };
+
+  const startVoiceInput = () => {
+    if (typeof window === "undefined") return;
+    setVoiceError(null);
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: ((e: { error?: string }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+        abort: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: ((e: { error?: string }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+        abort: () => void;
+      };
+    };
+    const SR = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!SR) {
+      setVoiceError("Voice input is not supported in this browser.");
+      return;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      let captured = "";
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+        if (transcript) {
+          captured = transcript;
+          setInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+        }
+      };
+      rec.onerror = (event) => {
+        setRecording(false);
+        if (event.error === "not-allowed") {
+          setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
+        } else if (event.error !== "aborted") {
+          setVoiceError(`Voice recognition failed (${event.error ?? "unknown"}).`);
+        }
+      };
+      rec.onend = () => {
+        setRecording(false);
+        recognitionRef.current = null;
+        if (!captured) {
+          setVoiceError((prev) => prev ?? "No speech captured. Please try again.");
+        }
+      };
+      recognitionRef.current = rec;
+      setRecording(true);
+      rec.start();
+    } catch {
+      setRecording(false);
+      setVoiceError("Could not start microphone recording.");
+    }
+  };
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    setRecording(false);
+  };
+
+  const cancelVoiceInput = () => {
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    setRecording(false);
+  };
 
   const submit = () => {
     const trimmed = input.trim();
@@ -369,7 +478,73 @@ export function ChatWorkspace({
         </div>
       )}
 
-      <div className="p-3 sm:p-4 bg-white border-t border-[var(--border-default)]">
+      <div className="p-3 sm:p-4 bg-white border-t border-[var(--border-default)] space-y-2">
+        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            {recording ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-[var(--status-error)] font-semibold">
+                  ● Listening...
+                </span>
+                <button
+                  type="button"
+                  onClick={stopVoiceInput}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--brand-primary)] text-white font-medium"
+                >
+                  Stop Mic
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelVoiceInput}
+                  className="px-2.5 py-1 rounded-lg border border-[var(--border-default)] text-[var(--text-secondary)]"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                aria-label="Start voice input"
+                onClick={startVoiceInput}
+                disabled={streaming}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] disabled:opacity-50 font-medium"
+              >
+                <BrandIcon name="voice" size={16} />
+                <span>Voice Input</span>
+              </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={voiceReplyEnabled}
+              onClick={() => {
+                if (voiceReplyEnabled) stopSpeaking();
+                setVoiceReplyEnabled((v) => !v);
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-medium ${
+                voiceReplyEnabled
+                  ? "bg-[var(--brand-secondary)]/50 border-[var(--brand-organic)] text-[var(--brand-primary)]"
+                  : "border-[var(--border-default)] text-[var(--text-secondary)]"
+              }`}
+            >
+              <span>{voiceReplyEnabled ? "Voice Replies: On" : "Voice Replies: Off"}</span>
+            </button>
+            {speaking && (
+              <button
+                type="button"
+                onClick={stopSpeaking}
+                className="px-2.5 py-1 rounded-lg border border-[var(--status-error)]/40 text-[var(--status-error)] font-medium"
+              >
+                Stop Speaking
+              </button>
+            )}
+          </div>
+          {voiceError && (
+            <span role="status" className="text-[var(--status-warning)]">
+              {voiceError}
+            </span>
+          )}
+        </div>
+
         <div className="max-w-3xl mx-auto flex items-end gap-2">
           <textarea
             rows={2}

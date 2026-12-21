@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     llm_model: str = "google/gemini-2.5-flash-lite"
     llm_timeout_seconds: float = 45.0
 
+    # Optional Weather Context (disabled by default; fails open)
+    weather_provider_enabled: bool = False
+    weather_api_key: str = ""
+    weather_base_url: str = "https://api.open-meteo.com/v1/forecast"
+    weather_timeout_seconds: float = 2.0
+    weather_cache_ttl_seconds: int = 900
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property

@@ -182,7 +182,16 @@ cd backend && uv run python -m app.evals
 |---|---|---|---|---|---|---|
 | `data/intents.json` (40 intents) | Deterministic | 40 / 40 (100.0%) | 0 | 0.85 | 8.65 ms | \$0.00 |
 | `data/intents.json` (25 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 25 / 25 (100.0%) | 0 | 1.00 | 3,048.10 ms | ~\$0.0061 |
+| `data/hinglish_intents.json` (12 intents) | Deterministic | 12 / 12 (100.0%) | 0 | 0.75 | 8.84 ms | \$0.00 |
+| `data/hinglish_intents.json` (12 intents) | Live (`google/gemini-2.5-flash-lite` via OpenRouter) | 11 / 12 (91.7%) | 0 | 0.83 | 3,003.88 ms | ~\$0.0029 |
 | `app.evals` (120 scenarios) | Deterministic (`MockProvider`) | 120 / 120 (100.0%) | 0 | — | — | \$0.00 |
+
+### 9.2 Bonus Capabilities (Voice, Hinglish, Group Ordering & Time/Weather Context)
+
+- **Voice Input & Output (`ChatWorkspace.tsx`)**: Uses browser-native Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`, `en-IN`) to transcribe speech into the reviewable composer textarea (never auto-placing orders) and optional `speechSynthesis` (`Voice Replies` toggle + `Stop Speaking`), with graceful fallback for unsupported browsers or denied microphone permissions.
+- **Hinglish Conversation Support (`prompts.py`, `data/hinglish_intents.json`)**: Understands Romanized Hindi, Devanagari, and English/Hinglish code-switching (`"kuch spicy suggest karo under 300"`, `"bina pyaaz lehsun"`, `"mera order kahan tak pahucha"`) under the exact same server-side guardrails. Run `uv run python -m app.evals.intents --dataset hinglish [--live]`.
+- **Group Ordering (`/api/groups`, `GroupOrderPanel.tsx`, agent group tools)**: Authenticated hosts create an `OPEN` group with an unguessable 12-char `join_code` (`2h` expiry); participants join, add/remove only their own items (with individual dietary/allergen checks), view informational per-person splits, and the host atomically locks (`LOCKED`) and checks out one host-funded `Order` (`ORDERED`) via the single-use `OrderConfirmation` flow.
+- **Time & Weather Context (`context_service.py`)**: Resolves the selected city's IANA timezone (`Asia/Kolkata`) into meal periods (`morning`, `afternoon`, `evening`, `night`, `late night`) and optionally fetches cached Open-Meteo weather when `WEATHER_PROVIDER_ENABLED=true` (failing open with `None` when disabled/unavailable).
 
 ### 9.1 Core Customer Features (Preference Memory, Live Order SSE & Addresses)
 

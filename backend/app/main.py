@@ -14,6 +14,7 @@ from app.api.routes_agent import router as agent_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_cart import router as cart_router
 from app.api.routes_catalog import router as catalog_router
+from app.api.routes_groups import router as groups_router
 from app.api.routes_orders import router as orders_router
 from app.core.config import settings
 from app.core.logging import configure_logging, correlation_id_var
@@ -96,6 +97,7 @@ app.include_router(auth_router)
 app.include_router(agent_router)
 app.include_router(catalog_router)
 app.include_router(cart_router)
+app.include_router(groups_router)
 app.include_router(orders_router)
 
 

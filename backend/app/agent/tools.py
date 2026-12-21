@@ -19,6 +19,10 @@ from app.services.cart_service import (
 )
 from app.services.catalog_service import get_restaurant, get_restaurant_menu, search_dishes
 from app.services.confirmation_service import confirm_and_place_order, create_order_preview
+from app.services.group_order_service import add_group_item, get_group_order
+from app.services.group_order_service import create_group_order as create_group_svc
+from app.services.group_order_service import join_group_order as join_group_svc
+from app.services.group_order_service import lock_group_order as lock_group_svc
 from app.services.order_service import cancel_order as cancel_user_order
 from app.services.order_service import get_order
 
@@ -160,6 +164,76 @@ AGENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "type": "object",
                 "properties": {"order_id": {"type": "string"}},
                 "required": ["order_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_group_order",
+            "description": "Create a new shared group order and return its join code.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "display_name": {"type": "string"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "join_group_order",
+            "description": "Join an existing OPEN group order using its join code.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "join_code": {"type": "string"},
+                    "display_name": {"type": "string"},
+                },
+                "required": ["join_code"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "view_group_order",
+            "description": "View participants, items, and split totals of a group order.",
+            "parameters": {
+                "type": "object",
+                "properties": {"group_id": {"type": "string"}},
+                "required": ["group_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "add_to_group_order",
+            "description": "Add a dish to the caller's portion of an OPEN group order.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "group_id": {"type": "string"},
+                    "dish_id": {"type": "string"},
+                    "quantity": {"type": "integer", "minimum": 1, "default": 1},
+                    "special_instructions": {"type": "string"},
+                },
+                "required": ["group_id", "dish_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "lock_group_order",
+            "description": "Lock an OPEN group order so the host can preview and check out.",
+            "parameters": {
+                "type": "object",
+                "properties": {"group_id": {"type": "string"}},
+                "required": ["group_id"],
             },
         },
     },
@@ -446,6 +520,47 @@ def execute_agent_tool(
                 "status": order.status,
                 "status_updated_at": order.status_updated_at.isoformat(),
             }
+
+        if name == "create_group_order":
+            grp = create_group_svc(
+                db,
+                user,
+                title=str(args.get("title") or "Group Order"),
+                display_name=str(args.get("display_name") or "Host"),
+            )
+            return grp.model_dump(mode="json")
+
+        if name == "join_group_order":
+            grp = join_group_svc(
+                db,
+                user,
+                join_code=str(args["join_code"]),
+                display_name=str(args.get("display_name") or "Guest"),
+            )
+            return grp.model_dump(mode="json")
+
+        if name == "view_group_order":
+            grp = get_group_order(db, user, uuid.UUID(str(args["group_id"])))
+            return grp.model_dump(mode="json")
+
+        if name == "add_to_group_order":
+            grp = add_group_item(
+                db,
+                user,
+                uuid.UUID(str(args["group_id"])),
+                dish_id=str(args["dish_id"]),
+                quantity=int(args.get("quantity", 1)),
+                special_instructions=(
+                    str(args["special_instructions"])
+                    if args.get("special_instructions") is not None
+                    else None
+                ),
+            )
+            return grp.model_dump(mode="json")
+
+        if name == "lock_group_order":
+            grp = lock_group_svc(db, user, uuid.UUID(str(args["group_id"])))
+            return grp.model_dump(mode="json")
 
         return {"error": {"code": "UNKNOWN_TOOL", "message": f"Unknown tool: {name}"}}
     except CommerceError as exc:

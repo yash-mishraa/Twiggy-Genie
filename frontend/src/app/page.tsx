@@ -5,6 +5,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { BrandIcon } from "@/components/BrandIcon";
 import { CartPanel } from "@/components/CartPanel";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
+import { GroupOrderPanel } from "@/components/GroupOrderPanel";
 import { RestaurantExplorer } from "@/components/RestaurantExplorer";
 import { Sidebar } from "@/components/Sidebar";
 import {
@@ -69,7 +70,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"chat" | "explore">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "explore" | "group">("chat");
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -778,6 +779,18 @@ export default function HomePage() {
               <BrandIcon name="compass" size={16} className="shrink-0" />
               <span>Explore</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("group")}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                activeTab === "group"
+                  ? "bg-white text-[var(--text-primary)] shadow-xs font-semibold"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <BrandIcon name="order" size={16} className="shrink-0" />
+              <span>Group</span>
+            </button>
           </nav>
 
           <button
@@ -813,6 +826,26 @@ export default function HomePage() {
 
         {activeTab === "explore" ? (
           <RestaurantExplorer onAddDish={handleAddDish} />
+        ) : activeTab === "group" ? (
+          <GroupOrderPanel
+            token={token}
+            currentUserId={profile?.user_id ?? null}
+            selectedAddressId={selectedAddressId}
+            onOrderPlaced={(order) => {
+              setActiveTab("chat");
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: `group-order-${order.id}`,
+                  role: "assistant",
+                  content: `Group order ${order.id} placed successfully!`,
+                  timestamp: formatTime(),
+                  orderPlaced: order,
+                },
+              ]);
+              void fetchPreferences(token).then(setPreferenceMemory).catch(() => undefined);
+            }}
+          />
         ) : (
           <ChatWorkspace
             messages={messages}
